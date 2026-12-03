@@ -115,7 +115,7 @@ Trang **không** gọi Claude API, **không** có cơ sở dữ liệu, **không
 | **Đăng nhập** | Chỉ hiện toast | **Supabase Auth**, **Clerk** hoặc **Firebase Auth** (đăng nhập Google hoặc email). Với trang quản trị nội bộ, có thể dùng **Cloudflare Access**. |
 | **Giỏ hàng** | Lưu trong bộ nhớ, mất khi tải lại trang | Lưu `localStorage` cho khách. Khi có đăng nhập thì lưu vào D1. |
 | **Tin tức "Đọc tiếp"** | Chỉ hiện toast | Thêm trang bài viết, viết bằng Markdown hoặc dùng CMS miễn phí (Decap CMS, Sanity). |
-| **Liên hệ, đặt lịch khảo sát** | Chỉ hiển thị email và số điện thoại | Form liên hệ gửi qua Pages Function tới email (Resend hoặc MailChannels), có **Cloudflare Turnstile** chống spam. |
+| **Liên hệ, đặt lịch khảo sát** | ✅ Đã có form (mục `#lien-he`), gửi qua `worker/index.js` → `/api/contact` → email bằng **Resend**. Xem mục 8. | — |
 
 **Quy tắc bảo mật khi thêm backend:** API key và secret (PayOS, Resend, Supabase service key…) chỉ đặt trong **Cloudflare → Settings → Variables and Secrets**, rồi đọc trong `functions/` qua `context.env`. **Không** để trong `src/`, vì mọi thứ trong `src/` và `public/` đều công khai trên trình duyệt. File `.env` và `.dev.vars` đã có trong `.gitignore`.
 
@@ -137,3 +137,22 @@ Giống bản Artifact, **toàn bộ 12 PDF và ảnh từng trang đều công 
 - Ảnh trang của 11 tài liệu còn lại được **xuất lại từ chính file PDF gốc** ở cùng kích thước 1000×1416. Sai khác trung bình so với ảnh cũ khoảng 0,8%, tức chỉ là nhiễu nén JPEG, mắt thường không phân biệt được.
 - `public/docs/hop-cach-am-va-fixture.pdf` là **bản gốc**, đã đối chiếu SHA-256 với file trên Artifact.
 - Font chữ (Cormorant Garamond, Be Vietnam Pro) tải từ Google Fonts, cần có Internet.
+
+---
+
+## 8. Form liên hệ (`/api/contact`)
+
+Form nằm ở mục **Liên hệ** (`index.html`, `#lien-he`). Trình duyệt gửi JSON tới `/api/contact`. `worker/index.js` kiểm tra dữ liệu rồi gửi email qua **Resend** (gói miễn phí 3.000 email/tháng). Các đường dẫn khác vẫn trả file tĩnh như cũ.
+
+Chống spam: ô ẩn bẫy bot, chặn form gửi quá nhanh (< 3 giây), chặn gửi từ trang khác. Có thể bật thêm **Cloudflare Turnstile**.
+
+**Cấu hình một lần trên Cloudflare** (Workers & Pages → `bili-acoustic` → Settings → Variables and Secrets):
+
+| Tên | Loại | Bắt buộc | Ghi chú |
+|---|---|---|---|
+| `EMAIL_API_KEY` | Secret | Có | API key Resend. Thiếu thì form báo "đang bảo trì", trang vẫn chạy. |
+| `CONTACT_TO_EMAIL` | (trong `wrangler.jsonc`) | Có | Email nhận yêu cầu, hiện là `zzdothixanhzz@gmail.com`. Sửa trong `wrangler.jsonc`. |
+| `CONTACT_FROM_EMAIL` | Text | Không | Mặc định `Bili Acoustic <onboarding@resend.dev>`. Khi có tên miền riêng đã xác minh trên Resend thì đổi, ví dụ `Bili Acoustic <lienhe@bili.vn>`. |
+| `TURNSTILE_SECRET_KEY` | Secret | Không | Bật cùng lúc với `VITE_TURNSTILE_SITE_KEY` (biến **build**, Settings → Build → Variables). Chỉ đặt một trong hai thì form sẽ lỗi. |
+
+Lưu ý Resend: khi chưa xác minh tên miền riêng, Resend chỉ gửi tới **email của chính tài khoản Resend**. Vì vậy hãy đăng ký Resend bằng đúng email trong `CONTACT_TO_EMAIL`.

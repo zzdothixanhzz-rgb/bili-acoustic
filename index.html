@@ -119,12 +119,55 @@
         <div class="step"><span class="r">III.</span><h3>Cải tiến</h3><p>Chỉnh fixture, vị trí micro, đặt lại giới hạn theo golden sample. So sánh tỉ lệ lỗi giả trước và sau.</p></div>
         <div class="step"><span class="r">IV.</span><h3>Bàn giao &amp; đào tạo</h3><p>Bàn giao file cấu hình, quy trình kiểm tra hằng ngày và hướng dẫn trực tiếp cho người vận hành.</p></div>
       </div>
-      <div class="ctas" style="margin-top:36px"><a class="btn line" href="#lien-he">Đặt lịch khảo sát</a></div>
+      <div class="ctas" style="margin-top:36px"><a class="btn line" href="#lien-he" data-topic="khao-sat">Đặt lịch khảo sát</a></div>
+    </div>
+  </section>
+  <section class="band alt" id="lien-he">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Liên hệ</p>
+        <h2>Đặt lịch khảo sát &amp; tư vấn</h2>
+        <p>Để lại thông tin, bên mình gọi lại trong giờ làm việc. Cần gấp thì gọi hoặc nhắn Zalo trực tiếp.</p>
+      </div>
+      <div class="contact">
+        <aside class="contact-info">
+          <dl>
+            <dt>Hotline · Zalo</dt><dd><a class="num" href="tel:0328225886">0328 225 886</a></dd>
+            <dt>Email</dt><dd><a href="mailto:zzdothixanhzz@gmail.com">zzdothixanhzz@gmail.com</a></dd>
+            <dt>Khu vực</dt><dd>Bắc Ninh và các khu công nghiệp lân cận. Khoá học online nhận học viên toàn quốc.</dd>
+            <dt>Thời gian phản hồi</dt><dd>Trong vòng 1 ngày làm việc.</dd>
+          </dl>
+        </aside>
+        <form class="contact-form" id="contactForm" novalidate>
+          <div class="fld full">
+            <label for="cf-topic">Bạn cần</label>
+            <select id="cf-topic" name="topic">
+              <option value="khao-sat">Đặt lịch khảo sát trạm đo</option>
+              <option value="khoa-hoc">Tư vấn khoá học</option>
+              <option value="tai-lieu">Mua tài liệu / xuất hoá đơn</option>
+              <option value="khac">Câu hỏi khác</option>
+            </select>
+          </div>
+          <div class="fld"><label for="cf-name">Họ tên <span aria-hidden="true">*</span></label><input id="cf-name" name="name" autocomplete="name" maxlength="80" required><small class="err" data-err="name"></small></div>
+          <div class="fld"><label for="cf-company">Công ty / nhà máy</label><input id="cf-company" name="company" autocomplete="organization" maxlength="120"></div>
+          <div class="fld"><label for="cf-phone">Điện thoại / Zalo</label><input id="cf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"><small class="err" data-err="phone"></small></div>
+          <div class="fld"><label for="cf-email">Email</label><input id="cf-email" name="email" type="email" autocomplete="email" maxlength="120"><small class="err" data-err="email"></small></div>
+          <div class="fld full"><label for="cf-message">Nội dung <span aria-hidden="true">*</span></label><textarea id="cf-message" name="message" rows="5" maxlength="3000" required placeholder="Ví dụ: trạm đo loa đang có tỉ lệ lỗi giả cao, muốn khảo sát trong tháng này."></textarea><small class="err" data-err="message"></small></div>
+          <div class="hp" aria-hidden="true"><label for="cf-website">Website</label><input id="cf-website" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="fld full" id="cfTurnstile" hidden></div>
+          <div class="form-foot full">
+            <p class="form-hint">Cần ít nhất số điện thoại hoặc email. Thông tin chỉ dùng để liên hệ lại với bạn.</p>
+            <button class="btn" type="submit" id="cfSubmit">Gửi yêu cầu</button>
+          </div>
+          <p class="form-msg full" id="cfMsg" role="status" aria-live="polite" hidden></p>
+        </form>
+      </div>
     </div>
   </section>
 </main>
 
-<footer id="lien-he">
+<footer>
   <div class="wrap">
     <div class="about">
       <a class="brand" href="#top"><span class="seal">Bili</span><span class="brand-name"><b>BILI</b><small>ACOUSTIC</small></span></a>

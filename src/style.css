@@ -238,3 +238,36 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .rd-pages img{width:min(880px, 100%); max-width:100%; aspect-ratio:1000/1416; height:auto; display:block; background:#1a1713; box-shadow:0 18px 40px -20px #000}
 @media (max-width: 560px){ .rd-pdf{display:none} .rd-count{font-size:12px} }
 .toast{position:fixed; z-index:60; left:50%; bottom:calc(26px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); max-width:calc(100% - 32px); padding:12px 18px; background:var(--ivory); color:var(--ink); font-size:14px; font-weight:500}
+
+/* ---------- contact form ---------- */
+.contact{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:0; border:1px solid var(--rule-gold); background:var(--panel)}
+.contact-info{padding:36px 32px; border-right:1px solid var(--rule)}
+.contact-info dl{margin:0; display:grid; gap:6px}
+.contact-info dt{font:500 11px/1 var(--f-sans); letter-spacing:.24em; text-transform:uppercase; color:var(--gold); margin-top:18px}
+.contact-info dt:first-child{margin-top:0}
+.contact-info dd{margin:0; color:var(--ivory); font-size:14.5px}
+.contact-info a{color:var(--champagne); text-decoration:none; overflow-wrap:anywhere}
+.contact-info a:hover{text-decoration:underline}
+.contact-info dd:first-of-type a{font:600 26px/1.2 var(--f-serif); letter-spacing:.02em}
+.contact-form{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:18px 22px; padding:36px 32px}
+.contact-form .full{grid-column:1/-1}
+.fld{display:grid; gap:7px; min-width:0}
+.fld label{font:500 11px/1 var(--f-sans); letter-spacing:.2em; text-transform:uppercase; color:var(--stone)}
+.fld label span{color:var(--gold)}
+.fld input,.fld select,.fld textarea{width:100%; font:400 15px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:10px 12px; transition:border-color .2s}
+.fld select{appearance:none; padding-right:36px; background-image:linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%); background-position:calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size:5px 5px; background-repeat:no-repeat}
+.fld textarea{resize:vertical; min-height:120px}
+.fld input::placeholder,.fld textarea::placeholder{color:var(--ash)}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none; border-color:var(--gold)}
+.fld [aria-invalid="true"]{border-color:#c46a5a}
+.fld .err{color:#e08b7a; font-size:12.5px; min-height:0}
+.fld .err:empty{display:none}
+.hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+.form-foot{display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-top:4px}
+.form-hint{color:var(--ash); font-size:13px; max-width:44ch}
+.contact-form .btn:disabled{opacity:.6; cursor:wait}
+.form-msg{padding:12px 16px; font-size:14px; border:1px solid var(--rule)}
+.form-msg.good{border-color:rgba(143,182,122,.5); color:var(--ok); background:rgba(143,182,122,.06)}
+.form-msg.bad{border-color:rgba(196,106,90,.5); color:#e08b7a; background:rgba(196,106,90,.06)}
+@media (max-width: 860px){ .contact{grid-template-columns:minmax(0,1fr)} .contact-info{border-right:0; border-bottom:1px solid var(--rule)} }
+@media (max-width: 560px){ .contact-form{grid-template-columns:minmax(0,1fr); padding:26px 18px} .contact-info{padding:26px 18px} .form-foot .btn{width:100%} }

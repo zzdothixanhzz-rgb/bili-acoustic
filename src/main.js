@@ -78,7 +78,7 @@ $("#courseGrid").innerHTML = COURSES.map(c => `
     <h3>${esc(c.t)}</h3>
     <p class="desc">${esc(c.d)}</p>
     <dl class="facts"><dt>Thời lượng</dt><dd>${c.dur}</dd><dt>Hình thức</dt><dd>${c.mode}</dd><dt>Khai giảng</dt><dd class="num">${c.start}</dd></dl>
-    <div class="row">${c.price ? `<span class="price num">${vnd(c.price)}</span><button class="btn sm" data-add="${c.id}">Giữ chỗ</button>` : `<span class="status">Tư liệu khoá học</span><a class="btn sm line" href="#lien-he">Liên hệ</a>`}</div>
+    <div class="row">${c.price ? `<span class="price num">${vnd(c.price)}</span><button class="btn sm" data-add="${c.id}">Giữ chỗ</button>` : `<span class="status">Tư liệu khoá học</span><a class="btn sm line" href="#lien-he" data-topic="khoa-hoc">Liên hệ</a>`}</div>
   </article>`).join("");
 $("#newsList").innerHTML = NEWS.map(n => `<article><time class="num">${n.d}</time><div><h3>${esc(n.t)}${n.free?'<span class="tag">MIỄN PHÍ</span>':""}</h3><button class="more" data-read>Đọc tiếp →</button></div></article>`).join("");
 $("#newsList").addEventListener("click", e => { if(e.target.closest("[data-read]")) toast("Bài viết mẫu: trang chi tiết sẽ mở ở đây khi làm thật."); });
@@ -146,3 +146,62 @@ function choose(cat, scroll=true){
   if(scroll) document.getElementById(cat==="news" ? "tin-tuc" : "tai-lieu").scrollIntoView({block:"start"});
 }
 renderChips(); renderDocs(); renderCart();
+
+/* ---------- contact form ---------- */
+// Gửi tới /api/contact (worker/index.js). Không có secret nào ở đây.
+const cf = $("#contactForm"), cfMsg = $("#cfMsg"), cfBtn = $("#cfSubmit");
+let cfStarted = Date.now(), cfToken = "", cfWidget;
+const TS_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+
+// Các nút "Đặt lịch khảo sát", "Liên hệ" (khoá học) chọn sẵn nhu cầu tương ứng.
+document.addEventListener("click", e => { const a = e.target.closest("a[data-topic]"); if(a) $("#cf-topic").value = a.dataset.topic; });
+
+if(TS_KEY){
+  // Turnstile chỉ bật khi đã cấu hình site key lúc build.
+  window.onBiliTurnstile = () => { cfWidget = window.turnstile.render("#cfTurnstile", { sitekey:TS_KEY, theme:"dark", language:"vi", callback:t=>{ cfToken=t; }, "expired-callback":()=>{ cfToken=""; } }); $("#cfTurnstile").hidden = false; };
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onBiliTurnstile&render=explicit"; s.async = true; s.defer = true;
+  document.head.appendChild(s);
+}
+
+function cfShow(msg, kind){ cfMsg.textContent = msg; cfMsg.className = "form-msg full " + kind; cfMsg.hidden = false; }
+function cfErrors(fields={}){
+  cf.querySelectorAll("[data-err]").forEach(el => {
+    const m = fields[el.dataset.err] || ""; el.textContent = m;
+    const input = cf.querySelector(`[name="${el.dataset.err}"]`); if(input) input.setAttribute("aria-invalid", m ? "true" : "false");
+  });
+  const first = Object.keys(fields)[0]; if(first) cf.querySelector(`[name="${first}"]`)?.focus();
+}
+function cfValidate(d){
+  const f = {};
+  if(d.name.length < 2) f.name = "Vui lòng nhập họ tên.";
+  if(!d.phone && !d.email) f.phone = "Cần ít nhất số điện thoại hoặc email.";
+  else if(d.phone && !/^[+\d][\d\s.\-()]{7,}$/.test(d.phone)) f.phone = "Số điện thoại chưa đúng.";
+  if(d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) f.email = "Email chưa đúng.";
+  if(d.message.length < 10) f.message = "Vui lòng mô tả ngắn nhu cầu (ít nhất 10 ký tự).";
+  return f;
+}
+cf.addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries([...new FormData(cf)].map(([k,v]) => [k, String(v).trim()]));
+  const bad = cfValidate(d); cfErrors(bad);
+  if(Object.keys(bad).length){ cfShow("Vui lòng kiểm tra lại các ô được đánh dấu.", "bad"); return; }
+  if(TS_KEY && !cfToken){ cfShow("Vui lòng hoàn tất bước xác minh phía trên nút Gửi.", "bad"); return; }
+  cfBtn.disabled = true; cfBtn.textContent = "Đang gửi…"; cfMsg.hidden = true;
+  try{
+    const r = await fetch("/api/contact", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...d, t: cfStarted, turnstile: cfToken }) });
+    const j = await r.json().catch(() => ({}));
+    if(r.ok && j.ok){
+      cf.reset(); cfErrors(); cfStarted = Date.now();
+      cfShow(`Đã nhận yêu cầu của ${d.name}. Bên mình sẽ liên hệ lại trong 1 ngày làm việc.`, "good");
+    } else {
+      cfErrors(j.fields);
+      cfShow(j.error || "Chưa gửi được. Vui lòng gọi hoặc nhắn Zalo 0328 225 886.", "bad");
+    }
+  } catch {
+    cfShow("Không kết nối được máy chủ. Vui lòng gọi hoặc nhắn Zalo 0328 225 886.", "bad");
+  } finally {
+    cfBtn.disabled = false; cfBtn.textContent = "Gửi yêu cầu";
+    if(cfWidget !== undefined && window.turnstile){ window.turnstile.reset(cfWidget); cfToken = ""; }
+  }
+});

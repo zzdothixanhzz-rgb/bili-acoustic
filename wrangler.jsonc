@@ -1,11 +1,22 @@
-// Cấu hình Cloudflare Workers (static assets).
+// Cấu hình Cloudflare Workers (static assets + Worker nhỏ cho /api/*).
 // Cloudflare chạy: npm run build → npx wrangler deploy
-// Website là trang tĩnh, nên không có Worker script ("main"). Cloudflare phục vụ thẳng thư mục dist/.
+// - Mọi đường dẫn thường: Cloudflare phục vụ thẳng file trong dist/.
+// - /api/*: chạy worker/index.js (hiện có /api/contact cho form liên hệ).
+// Secret (EMAIL_API_KEY, TURNSTILE_SECRET_KEY) đặt trên Cloudflare, KHÔNG ghi vào file này.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bili-acoustic",
   "compatibility_date": "2026-11-26",
+  "main": "worker/index.js",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "CONTACT_TO_EMAIL": "zzdothixanhzz@gmail.com"
+  },
+  "observability": {
+    "enabled": true
   }
 }
