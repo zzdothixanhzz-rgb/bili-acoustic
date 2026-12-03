@@ -17,7 +17,7 @@ _Cập nhật: 27/11/2026_
 | **Thư mục đầu ra** | **`dist/`** |
 | Phụ thuộc chạy thật | Chỉ có `vite` (devDependency). Trình duyệt không tải thư viện JS nào từ bên ngoài. |
 | Dịch vụ ngoài | Google Fonts (CSS + font). Không có API nào khác. |
-| Backend / API | **Không cần.** Thanh toán, đăng nhập và "Đọc tiếp" hiện chỉ là giao diện mẫu (xem mục 5). |
+| Backend / API | Worker `worker/index.js` cho `/api/*`: form Liên hệ / Đặt lịch khảo sát (xem mục 5.1). Thanh toán, đăng nhập và "Đọc tiếp" hiện chỉ là giao diện mẫu (xem mục 5.2). |
 | Database | **Không cần** ở trạng thái hiện tại. |
 | Bí mật (API key, mật khẩu, token) | **Không có.** Đã quét `src/`, `index.html` và các file cấu hình. |
 | Dung lượng | Khoảng 50 MB, 305 file trong `dist/`. File lớn nhất khoảng 8,1 MB (PDF Hộp cách âm), dưới giới hạn 25 MiB/file của Cloudflare Pages. |
@@ -80,18 +80,49 @@ git push origin main         # Cloudflare tự build và deploy lại
 ```
 Không dùng `git push --force` lên `main`.
 
-## 5. Khi nào cần backend (đề xuất, CHƯA triển khai)
+## 5. Backend: Worker cho `/api/*` và các bước tiếp theo
 
-Hiện trang chạy hoàn toàn được mà không cần API. Backend chỉ cần khi bạn bắt đầu **bán thật**. Mỗi bước dưới đây cần bạn chọn và đăng ký tài khoản nhà cung cấp, nên chưa làm.
+### 5.1 Đã có: form Liên hệ / Đặt lịch khảo sát
+
+Site giờ có một Worker (`worker/index.js`). Theo `wrangler.jsonc` (`assets.run_worker_first: ["/api/*"]`), Worker **chỉ** chạy cho `/api/*`. Trang chủ, ảnh, PDF… vẫn phục vụ thẳng từ `dist/` như trước, `public/_headers` vẫn áp dụng.
+
+| Endpoint | Chức năng |
+|---|---|
+| `GET /api/contact/config` | Trả `{ siteKey }` (site key Turnstile) hoặc `{ siteKey: null }` khi chưa cấu hình |
+| `POST /api/contact` | Nhận JSON từ form `#dat-lich`. Kiểm tra Origin, Content-Type, kích thước (≤ 10 KB), từng trường, honeypot, Turnstile, rồi gửi email qua Resend |
+
+Mã trả về: `200 {ok:true}`, `400` dữ liệu sai, `403` Origin lạ hoặc Turnstile thất bại, `413` quá lớn, `415` không phải JSON, `502` Resend lỗi, `503` thiếu secret. Thông báo lỗi bằng tiếng Việt, không lộ chi tiết nội bộ, log không chứa dữ liệu khách.
+
+**Secret** (Cloudflare → Workers & Pages → bili-acoustic → Settings → Variables and Secrets, loại Secret):
+
+| Tên | Ý nghĩa |
+|---|---|
+| `RESEND_API_KEY` | API key Resend (quyền Sending access) |
+| `CONTACT_TO_EMAIL` | Email nhận thư. Khi chưa xác minh tên miền ở Resend, phải trùng email chủ tài khoản Resend |
+| `TURNSTILE_SITE_KEY` | Site key widget Turnstile (công khai) |
+| `TURNSTILE_SECRET_KEY` | Secret key widget Turnstile |
+
+Chi phí: Resend Free 100 email/ngày, 3.000/tháng. Turnstile miễn phí. Worker dùng quota Workers Free (100.000 request/ngày).
+Hướng dẫn từng bước cho chủ dự án: [`docs/FORM_LIEN_HE.md`](docs/FORM_LIEN_HE.md).
+
+**Test local:**
+```bash
+cp .dev.vars.example .dev.vars   # test key công khai của Turnstile
+npm run build
+npx wrangler dev                 # http://localhost:8787
+```
+
+### 5.2 Chưa triển khai (đề xuất)
+
+Mỗi bước dưới đây cần bạn chọn và đăng ký tài khoản nhà cung cấp, nên chưa làm. Khi làm, thêm route mới vào `worker/index.js` (đã có sẵn Worker cho `/api/*`), không cần Pages Functions.
 
 | Nhu cầu | Giải pháp đề xuất | Free tier (Cloudflare, tra ngày 27/11/2026) |
 |---|---|---|
-| Tạo đơn hàng, mã VietQR, nhận webhook đã thanh toán | Pages Functions (`functions/api/*`) + cổng PayOS / SePay / Casso | Functions tính chung quota Workers Free: 100.000 request/ngày, 10 ms CPU/request |
+| Tạo đơn hàng, mã VietQR, nhận webhook đã thanh toán | Route `/api/*` trong Worker + cổng PayOS / SePay / Casso | Quota Workers Free: 100.000 request/ngày, 10 ms CPU/request |
 | Lưu đơn hàng, người mua | Cloudflare D1 | Có gói Free. Vượt hạn mức ngày thì truy vấn báo lỗi tới 00:00 UTC |
-| Bảo vệ PDF đầy đủ | Cloudflare R2 (bucket private) + Function cấp link tải sau khi đã thanh toán | Kiểm tra lại giá R2 khi triển khai |
+| Bảo vệ PDF đầy đủ | Cloudflare R2 (bucket private) + route cấp link tải sau khi đã thanh toán | Kiểm tra lại giá R2 khi triển khai |
 | Đăng nhập | Supabase Auth / Clerk / Firebase Auth | Theo gói Free của nhà cung cấp, kiểm tra trước khi chọn |
-| Form liên hệ | Pages Function + Turnstile + dịch vụ gửi email | — |
 
 Phí cổng thanh toán (PayOS/SePay…) **chưa được kiểm tra**. Cần xem bảng giá chính thức trước khi chọn.
 
-Quy tắc secret: khai báo trong **Cloudflare → Settings → Variables and Secrets** (production và preview riêng). Ở máy local thì để trong `.dev.vars` (đã có trong `.gitignore`). Tên biến xem `.env.example`.
+Quy tắc secret: khai báo trong **Cloudflare → Settings → Variables and Secrets** (loại Secret). Ở máy local thì để trong `.dev.vars` (đã có trong `.gitignore`). Tên biến xem `.env.example` và `.dev.vars.example`.

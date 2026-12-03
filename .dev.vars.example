@@ -1,0 +1,12 @@
+# Chép file này thành .dev.vars để chạy `npx wrangler dev` trên máy.
+# .dev.vars đã có trong .gitignore — KHÔNG commit file đó.
+#
+# Hai key Turnstile dưới đây là TEST KEY CÔNG KHAI của Cloudflare (luôn xác minh thành công),
+# không phải secret thật. Chỉ dùng khi chạy local.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# Để trống: form sẽ trả 503 "Form chưa được cấu hình".
+# Muốn gửi thử email thật từ máy: điền API key Resend của bạn và email đã đăng ký Resend.
+RESEND_API_KEY=
+CONTACT_TO_EMAIL=

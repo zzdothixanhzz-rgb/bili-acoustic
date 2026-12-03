@@ -1,9 +1,11 @@
 // =========================================================================
 // Bili Acoustic — page behaviour
 // Ported 1:1 from the Claude Artifact version (same logic, split into a
-// module and a data file). No external services are called.
+// module and a data file). Only the contact form (src/contact.js) calls
+// /api/contact on our own Worker.
 // =========================================================================
 import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL } from "./data.js";
+import { initContactForm } from "./contact.js";
 
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const $ = s => document.querySelector(s);
@@ -146,3 +148,4 @@ function choose(cat, scroll=true){
   if(scroll) document.getElementById(cat==="news" ? "tin-tuc" : "tai-lieu").scrollIntoView({block:"start"});
 }
 renderChips(); renderDocs(); renderCart();
+initContactForm();

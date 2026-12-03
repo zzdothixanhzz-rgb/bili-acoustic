@@ -26,7 +26,7 @@
       <a href="#khoa-hoc">Khoá học</a>
       <a href="#tin-tuc">Tin tức</a>
       <a href="#dich-vu">Dịch vụ</a>
-      <a href="#lien-he">Liên hệ</a>
+      <a href="#dat-lich">Liên hệ</a>
     </nav>
     <div class="bar-right">
       <label class="search" for="q">
@@ -119,7 +119,67 @@
         <div class="step"><span class="r">III.</span><h3>Cải tiến</h3><p>Chỉnh fixture, vị trí micro, đặt lại giới hạn theo golden sample. So sánh tỉ lệ lỗi giả trước và sau.</p></div>
         <div class="step"><span class="r">IV.</span><h3>Bàn giao &amp; đào tạo</h3><p>Bàn giao file cấu hình, quy trình kiểm tra hằng ngày và hướng dẫn trực tiếp cho người vận hành.</p></div>
       </div>
-      <div class="ctas" style="margin-top:36px"><a class="btn line" href="#lien-he">Đặt lịch khảo sát</a></div>
+      <div class="ctas" style="margin-top:36px"><a class="btn line" href="#dat-lich">Đặt lịch khảo sát</a></div>
+    </div>
+  </section>
+  <section class="band alt" id="dat-lich">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Liên hệ</p>
+        <h2>Đặt lịch khảo sát / Liên hệ</h2>
+        <p>Cho chúng tôi biết trạm đo của bạn đang gặp vấn đề gì. Yêu cầu được gửi thẳng tới kỹ sư phụ trách, phản hồi trong giờ làm việc.</p>
+      </div>
+      <form class="contact" id="contactForm" autocomplete="on">
+        <div class="field">
+          <label for="cf-name">Họ tên <span class="req" aria-hidden="true">*</span></label>
+          <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="cf-company">Công ty</label>
+          <input id="cf-company" name="company" type="text" autocomplete="organization" maxlength="150">
+        </div>
+        <div class="field">
+          <label for="cf-phone">Số điện thoại</label>
+          <input id="cf-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" aria-describedby="cf-reach">
+        </div>
+        <div class="field">
+          <label for="cf-email">Email</label>
+          <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="cf-reach">
+        </div>
+        <p class="hint-line full" id="cf-reach">Nhập ít nhất số điện thoại hoặc email để chúng tôi liên hệ lại.</p>
+        <div class="field">
+          <label for="cf-service">Dịch vụ cần hỗ trợ <span class="req" aria-hidden="true">*</span></label>
+          <select id="cf-service" name="service" required>
+            <option value="Khảo sát trạm đo">Khảo sát trạm đo</option>
+            <option value="Đánh giá hệ đo / Gage R&amp;R">Đánh giá hệ đo / Gage R&amp;R</option>
+            <option value="Cải tiến fixture &amp; giới hạn test">Cải tiến fixture &amp; giới hạn test</option>
+            <option value="Đào tạo">Đào tạo</option>
+            <option value="Mua tài liệu / khoá học">Mua tài liệu / khoá học</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cf-date">Ngày mong muốn <span class="opt">(tuỳ chọn)</span></label>
+          <input id="cf-date" name="preferredDate" type="date" aria-describedby="cf-courses">
+        </div>
+        <p class="hint-line full" id="cf-courses" hidden></p>
+        <div class="field full">
+          <label for="cf-message">Nội dung <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="cf-message" name="message" rows="6" maxlength="2000" required placeholder="Ví dụ: chuyền loa 40 mm, tỉ lệ lỗi Rub &amp; Buzz giả khoảng 3%, muốn khảo sát hộp cách âm và giới hạn test."></textarea>
+          <span class="counter num" id="cf-count" aria-hidden="true">0 / 2000</span>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="cf-website">Website</label>
+          <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="full captcha" id="cf-turnstile"></div>
+        <div class="full actions">
+          <button class="btn" type="submit" id="cf-submit">Gửi yêu cầu</button>
+          <p class="form-status" id="cf-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note full" id="cf-off" hidden>Form chưa được cấu hình nên tạm thời chưa gửi được. Vui lòng liên hệ trực tiếp qua email <span class="ph">zzdothixanhzz@gmail.com</span> hoặc điện thoại / Zalo <span class="ph">0328 225 886</span>.</p>
+      </form>
     </div>
   </section>
 </main>

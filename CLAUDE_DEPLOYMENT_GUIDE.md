@@ -13,9 +13,9 @@
 | Preview URL | Bật trong Settings → Builds → *Non-production branch builds* (mỗi nhánh có một preview URL) |
 | Hosting | Cloudflare **Workers static assets** (gói Free), kết nối GitHub qua Workers Builds. Cấu hình trong `wrangler.jsonc` |
 | Nhánh production | `main` |
-| Backend / API | Không có |
+| Backend / API | Worker `worker/index.js`, chỉ chạy cho `/api/*` (`run_worker_first`). `GET /api/contact/config` trả site key Turnstile; `POST /api/contact` nhận form Liên hệ / Đặt lịch khảo sát, xác minh Turnstile rồi gửi email qua Resend. Mọi đường dẫn khác phục vụ thẳng từ `dist/` |
 | Database | Không có |
-| Biến môi trường | Không có. Tên dự phòng xem `.env.example` |
+| Biến môi trường | 4 secret (Cloudflare → Workers & Pages → bili-acoustic → Settings → Variables and Secrets, loại Secret): `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `CONTACT_TO_EMAIL`, `TURNSTILE_SITE_KEY`. Không có giá trị nào trong repo. Local: `.dev.vars` (chép từ `.dev.vars.example`). Hướng dẫn: `docs/FORM_LIEN_HE.md` |
 
 ## 2. Kiến trúc & công nghệ
 
@@ -24,6 +24,8 @@
 - `src/style.css`: toàn bộ giao diện. Bảng màu nằm trong biến CSS ở `:root` (`--ink`, `--gold`, `--champagne`…).
 - `src/data.js`: **nội dung**, gồm `DOCS` (tài liệu), `COURSES`, `NEWS`, `CATS` (quầy), `HOT` (vùng bấm trên ảnh showroom, toạ độ 0–1).
 - `src/main.js`: hành vi gồm lọc quầy, tìm kiếm, giỏ hàng (trong bộ nhớ), trình đọc tài liệu, menu mobile, toast, tooltip.
+- `src/contact.js`: form Liên hệ / Đặt lịch khảo sát (`#dat-lich`). Tải script Turnstile khi form sắp vào màn hình, gửi JSON tới `/api/contact`.
+- `worker/index.js`: Worker cho `/api/*` (validate, kiểm tra Origin, honeypot, Turnstile, gửi email Resend từ `onboarding@resend.dev`).
 - `public/`: copy nguyên vào `dist/`. Gồm `showroom.jpg`, `favicon.svg`, `_headers` (header bảo mật/cache), `robots.txt`.
   - `public/docs/<thu-muc>/cover-01.jpg` và `p-01.jpg … p-NN.jpg` (ảnh trang 1000×1416), cùng `public/docs/<ten>.pdf`.
 - `scripts/check-assets.mjs`: chạy trước build. Báo lỗi nếu thiếu file mà `data.js` tham chiếu, hoặc có file > 25 MiB.
@@ -37,14 +39,22 @@ npm run dev          # http://localhost:5173
 npm run check        # chỉ kiểm tra tài nguyên
 npm run build        # check + build → dist/
 npm run preview      # xem dist tại http://localhost:4173
+
+# Thử cả API (/api/*) trên máy:
+cp .dev.vars.example .dev.vars   # test key công khai của Turnstile, Resend để trống
+npm run build
+npx wrangler dev                 # http://localhost:8787
 ```
+
+`npm run dev` (Vite) không chạy Worker, nên form sẽ hiện "Form chưa được cấu hình". Đó là bình thường.
 
 Trên Windows (PowerShell) dùng đúng các lệnh trên. Nếu `npm` bị chặn bởi ExecutionPolicy thì gọi `npm.cmd`.
 
 ## 4. Cấu hình Cloudflare (Workers Builds)
 
 Build command `npm run build` · Deploy command `npx wrangler deploy` · Root trống · Production branch `main`.
-`wrangler.jsonc` chỉ định `assets.directory = ./dist` (không có Worker script). `public/_headers` vẫn có hiệu lực.
+`wrangler.jsonc`: `main = worker/index.js`, `assets.directory = ./dist`, `assets.binding = ASSETS`, `assets.run_worker_first = ["/api/*"]`, `keep_vars = true` (deploy không xoá secret đã nhập trên Dashboard). Request ngoài `/api/*` không đi qua Worker, nên `public/_headers` vẫn có hiệu lực như trước.
+Worker dùng quota Workers Free (100.000 request/ngày); chỉ `/api/*` mới tính.
 Build lỗi thì bước deploy không chạy, nên bản đang chạy giữ nguyên.
 Giới hạn Free: 20.000 file và 25 MiB mỗi file.
 
@@ -83,6 +93,8 @@ Giới hạn Free: 20.000 file và 25 MiB mỗi file.
 | Ảnh 404 trên production | Sai hoa/thường trong tên file. Cloudflare phân biệt chữ hoa và chữ thường, Windows thì không |
 | Font hiển thị sai | Google Fonts bị chặn ở mạng đó. Không phải lỗi của site |
 | `npm` không chạy trên Windows | Cài Node 22 LTS từ nodejs.org, mở lại terminal |
+| Form báo "chưa được cấu hình" | Thiếu một trong 4 secret. Xem `docs/FORM_LIEN_HE.md` |
+| Form báo lỗi xác minh / lỗi hệ thống | Sai cặp key Turnstile, hostname chưa thêm vào widget, hoặc Resend từ chối (xem Resend → Logs). Log Worker: Dashboard → bili-acoustic → Logs (không chứa dữ liệu khách) |
 | Push bị từ chối | Chạy `git pull --rebase origin main` rồi push lại. Không dùng `--force` |
 
 ## 8. Rollback

@@ -1,11 +1,13 @@
 # CLAUDE.md — Bili Acoustic website
 
 Website tĩnh (HTML/CSS/JS thuần + Vite 6, Node 22), deploy lên **Cloudflare Workers (static assets)** qua GitHub (Workers Builds). Cấu hình nằm trong `wrangler.jsonc`.
+Có Worker `worker/index.js` chỉ chạy cho `/api/*` (form Liên hệ / Đặt lịch khảo sát: Turnstile + Resend). Mọi đường dẫn khác phục vụ thẳng từ `dist/`.
+Secret: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `CONTACT_TO_EMAIL`, `TURNSTILE_SITE_KEY` — chỉ nhập trên Cloudflare (chủ dự án tự làm, xem `docs/FORM_LIEN_HE.md`).
 Production: https://bili-acoustic.zzdothixanhzz.workers.dev · Repo: https://github.com/zzdothixanhzz-rgb/bili-acoustic Hướng dẫn đầy đủ: `CLAUDE_DEPLOYMENT_GUIDE.md`.
 
 ## Mỗi lần làm việc
 1. `git pull origin main` trước khi sửa.
-2. Nội dung (giá, tài liệu, khoá học, tin tức) → `src/data.js`. Giao diện → `src/style.css`. Hành vi → `src/main.js`. Khung trang → `index.html`.
+2. Nội dung (giá, tài liệu, khoá học, tin tức) → `src/data.js`. Giao diện → `src/style.css`. Hành vi → `src/main.js` (form liên hệ: `src/contact.js`). Khung trang → `index.html`. API → `worker/index.js`.
 3. Chỉ sửa đúng phần được yêu cầu. Giữ nguyên giao diện và mọi chức năng khác.
 4. Thay đổi rủi ro → nhánh `feat/...` + Preview URL → chờ chủ dự án duyệt rồi mới merge vào `main`.
 5. `npm run build` phải thành công. Thay đổi giao diện → kiểm tra desktop và mobile 390px.
@@ -21,3 +23,4 @@ Production: https://bili-acoustic.zzdothixanhzz.workers.dev · Repo: https://git
 
 ## Build
 `npm run build` → `dist/`. Cloudflare Workers Builds: build `npm run build`, deploy `npx wrangler deploy`, nhánh `main`. Thử deploy mà không upload: `npx wrangler deploy --dry-run`.
+Test API local: `cp .dev.vars.example .dev.vars` (test key Turnstile) → `npm run build` → `npx wrangler dev` → http://localhost:8787.

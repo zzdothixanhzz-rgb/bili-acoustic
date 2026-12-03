@@ -23,7 +23,13 @@ bili-acoustic/
 ├── src/
 │   ├── style.css           # Toàn bộ CSS
 │   ├── data.js             # NỘI DUNG: tài liệu, khoá học, tin tức, giá, vùng bấm showroom
-│   └── main.js             # Hành vi: lọc quầy, tìm kiếm, giỏ hàng, trình đọc tài liệu…
+│   ├── main.js             # Hành vi: lọc quầy, tìm kiếm, giỏ hàng, trình đọc tài liệu…
+│   └── contact.js          # Form Liên hệ / Đặt lịch khảo sát (#dat-lich)
+├── worker/
+│   └── index.js            # Worker cho /api/* (form liên hệ: Turnstile + Resend)
+├── wrangler.jsonc          # Cấu hình Cloudflare Workers (static assets + Worker)
+├── .dev.vars.example       # Mẫu biến local cho `wrangler dev` (test key Turnstile)
+├── docs/FORM_LIEN_HE.md    # Hướng dẫn cài đặt form liên hệ cho chủ dự án
 ├── public/                 # Copy nguyên vào bản build
 │   ├── showroom.jpg        # Ảnh showroom (hero)
 │   ├── favicon.svg
@@ -47,6 +53,14 @@ npm install        # cài Vite (chỉ lần đầu)
 npm run dev        # chạy thử tại http://localhost:5173
 npm run build      # kiểm tra tài nguyên rồi build ra thư mục dist/
 npm run preview    # xem bản build tại http://localhost:4173
+```
+
+Chạy thử cả API (`/api/*`, form liên hệ):
+
+```bash
+cp .dev.vars.example .dev.vars   # test key công khai của Turnstile
+npm run build
+npx wrangler dev                 # http://localhost:8787
 ```
 
 `npm run build` sẽ **dừng lại và báo lỗi** nếu thiếu ảnh/PDF mà trang có tham chiếu, hoặc có file quá 25 MiB (giới hạn của Cloudflare Pages).
@@ -102,12 +116,13 @@ Mỗi lần `git push` lên nhánh `main`, Cloudflare tự build và cập nhậ
 - 4 khoá học (đang mở, sắp mở, đã kết thúc), 6 tin tức.
 - Giỏ hàng: thêm, báo khi thêm trùng, bỏ khỏi giỏ, tính tổng tiền, huy hiệu số lượng.
 - Nút chat nổi (Zalo, Email), menu thu gọn trên điện thoại, thông báo toast.
+- Form **Đặt lịch khảo sát / Liên hệ** (`#dat-lich`): gửi yêu cầu thẳng tới email chủ dự án qua Worker `/api/contact` + Resend, chống spam bằng Cloudflare Turnstile và honeypot. Cần 4 secret trên Cloudflare (`RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `CONTACT_TO_EMAIL`, `TURNSTILE_SITE_KEY`), xem [`docs/FORM_LIEN_HE.md`](docs/FORM_LIEN_HE.md).
 
 ---
 
 ## 6. Phần chưa có backend: hiện trạng và cách chuyển đổi
 
-Trang **không** gọi Claude API, **không** có cơ sở dữ liệu, **không** chứa API key hay mật khẩu nào. Các chức năng dưới đây trong bản Artifact chỉ là **giao diện mẫu** và được giữ nguyên như vậy:
+Trang **không** gọi Claude API, **không** có cơ sở dữ liệu, **không** chứa API key hay mật khẩu nào. Backend duy nhất là Worker `/api/*` cho form liên hệ (secret nằm trên Cloudflare). Các chức năng dưới đây trong bản Artifact chỉ là **giao diện mẫu** và được giữ nguyên như vậy:
 
 | Chức năng | Hiện trạng | Đề xuất khi làm thật |
 |---|---|---|
@@ -115,7 +130,7 @@ Trang **không** gọi Claude API, **không** có cơ sở dữ liệu, **không
 | **Đăng nhập** | Chỉ hiện toast | **Supabase Auth**, **Clerk** hoặc **Firebase Auth** (đăng nhập Google hoặc email). Với trang quản trị nội bộ, có thể dùng **Cloudflare Access**. |
 | **Giỏ hàng** | Lưu trong bộ nhớ, mất khi tải lại trang | Lưu `localStorage` cho khách. Khi có đăng nhập thì lưu vào D1. |
 | **Tin tức "Đọc tiếp"** | Chỉ hiện toast | Thêm trang bài viết, viết bằng Markdown hoặc dùng CMS miễn phí (Decap CMS, Sanity). |
-| **Liên hệ, đặt lịch khảo sát** | Chỉ hiển thị email và số điện thoại | Form liên hệ gửi qua Pages Function tới email (Resend hoặc MailChannels), có **Cloudflare Turnstile** chống spam. |
+| **Liên hệ, đặt lịch khảo sát** | ✅ Đã có form `#dat-lich`: Worker `/api/contact` + Resend + Turnstile | Chủ dự án nhập 4 secret theo `docs/FORM_LIEN_HE.md`. Khi có tên miền riêng, xác minh ở Resend để đổi địa chỉ người gửi. |
 
 **Quy tắc bảo mật khi thêm backend:** API key và secret (PayOS, Resend, Supabase service key…) chỉ đặt trong **Cloudflare → Settings → Variables and Secrets**, rồi đọc trong `functions/` qua `context.env`. **Không** để trong `src/`, vì mọi thứ trong `src/` và `public/` đều công khai trên trình duyệt. File `.env` và `.dev.vars` đã có trong `.gitignore`.
 

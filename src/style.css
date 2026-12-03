@@ -238,3 +238,39 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .rd-pages img{width:min(880px, 100%); max-width:100%; aspect-ratio:1000/1416; height:auto; display:block; background:#1a1713; box-shadow:0 18px 40px -20px #000}
 @media (max-width: 560px){ .rd-pdf{display:none} .rd-count{font-size:12px} }
 .toast{position:fixed; z-index:60; left:50%; bottom:calc(26px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); max-width:calc(100% - 32px); padding:12px 18px; background:var(--ivory); color:var(--ink); font-size:14px; font-weight:500}
+
+/* ---------- contact / booking form (#dat-lich) ---------- */
+.contact{max-width:880px; margin-inline:auto; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px 26px; padding:36px 38px 34px; background:var(--panel); border:1px solid var(--rule-gold); position:relative}
+.contact .full{grid-column:1/-1}
+.contact .field{display:grid; gap:8px; min-width:0; position:relative}
+.contact label{font:500 11px/1.2 var(--f-sans); letter-spacing:.18em; text-transform:uppercase; color:var(--stone)}
+.contact .req{color:var(--gold)}
+.contact .opt{letter-spacing:.04em; text-transform:none; color:var(--ash)}
+.contact input,.contact select,.contact textarea{width:100%; min-width:0; font:400 15px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:11px 14px; transition:border-color .2s}
+.contact input,.contact select{height:46px}
+.contact textarea{resize:vertical; min-height:150px}
+.contact select{appearance:none; padding-right:40px; background-image:linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(-45deg, transparent 50%, var(--gold) 50%); background-position:calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size:5px 5px; background-repeat:no-repeat}
+.contact select option{background:var(--panel-2); color:var(--ivory)}
+.contact input::placeholder,.contact textarea::placeholder{color:var(--ash)}
+.contact input:hover,.contact select:hover,.contact textarea:hover{border-color:var(--rule-gold)}
+.contact input:focus,.contact select:focus,.contact textarea:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,163,90,.14)}
+.contact [aria-invalid="true"]{border-color:#b8645a}
+.contact .counter{justify-self:end; font-size:12px; color:var(--ash)}
+.contact .hint-line{margin-top:-10px; font-size:13px; color:var(--ash)}
+.contact .captcha{min-height:65px}
+.contact .captcha:empty{display:none}
+.contact .actions{display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px; padding-top:6px; border-top:1px solid var(--rule)}
+.contact .actions .btn{margin-top:14px; min-width:190px}
+.contact .actions .btn:disabled{opacity:.55; cursor:not-allowed}
+.contact .actions .btn[aria-busy="true"]{cursor:progress}
+.contact .form-status{margin-top:14px; flex:1 1 260px; font-size:14px; color:var(--stone)}
+.contact .form-status:empty{display:none}
+.contact .form-status.ok{color:var(--ok)}
+.contact .form-status.err{color:#e08f80}
+.contact .note{margin-top:0; line-height:1.7}
+.contact .hp{position:absolute; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden}
+@media (max-width: 680px){
+  .contact{grid-template-columns:minmax(0,1fr); padding:26px 18px 24px; gap:18px}
+  .contact .hint-line{margin-top:-6px}
+  .contact .actions .btn{width:100%}
+}
