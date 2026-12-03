@@ -60,6 +60,7 @@ Ghi chú:
 - `TURNSTILE_SITE_KEY` không phải bí mật, nhưng để chung loại Secret cho gọn. Trang tự lấy giá trị này qua `/api/contact/config`, không cần build lại.
 - `wrangler.jsonc` có `"keep_vars": true`, nên các lần deploy sau **không xoá** secret bạn đã nhập.
 - Nhập secret xong, Cloudflare áp dụng ngay cho bản đang chạy. Không cần push code.
+- **Preview URL của nhánh** (Workers Builds chạy `npx wrangler preview`) dùng **bộ secret riêng**, không lấy secret của production. Muốn thử gửi form trên preview: Workers & Pages → bili-acoustic → **Previews** → nhập 4 secret ở đó (hoặc `npx wrangler preview secret put <TÊN>`), và thêm hostname preview vào widget Turnstile. Không làm thì form trên preview chỉ hiện ghi chú "Form chưa được cấu hình", phần còn lại của trang vẫn xem được bình thường.
 
 ---
 

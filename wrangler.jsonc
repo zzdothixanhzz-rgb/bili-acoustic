@@ -5,6 +5,8 @@
 // Secret (RESEND_API_KEY, TURNSTILE_SECRET_KEY, CONTACT_TO_EMAIL, TURNSTILE_SITE_KEY) nhập ở
 // Cloudflare → Workers & Pages → bili-acoustic → Settings → Variables and Secrets. Không ghi giá trị ở đây.
 // "keep_vars": true để `wrangler deploy` không xoá biến đã nhập trên Dashboard.
+// "previews": {} bắt buộc để Workers Builds chạy `npx wrangler preview` cho nhánh không phải main
+// (tạo preview URL). Assets và các cấu hình khác dùng chung ở cấp trên, không cần lặp lại.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bili-acoustic",
@@ -15,5 +17,6 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "previews": {}
 }
