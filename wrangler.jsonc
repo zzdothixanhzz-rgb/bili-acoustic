@@ -18,7 +18,10 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  "previews": {},
+  "previews": {
+    // Bản xem trước (nhánh không phải main) dùng chung CSDL tài khoản khách
+    "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users" }]
+  },
   // Tài khoản khách (worker/auth.js). Lần deploy đầu, Wrangler tự tạo CSDL D1 tên này trong tài khoản
   // Cloudflare của chủ dự án và ghi lại; bảng tự tạo ở lần gọi API đầu tiên.
   "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users" }]
