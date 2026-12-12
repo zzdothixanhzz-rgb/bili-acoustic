@@ -7,7 +7,7 @@ Production: https://bili-acoustic.zzdothixanhzz.workers.dev · Repo: https://git
 
 ## Mỗi lần làm việc
 1. `git pull origin main` trước khi sửa.
-2. Nội dung (giá, tài liệu, khoá học, tin tức) → `src/data.js`. Giao diện → `src/style.css`. Hành vi → `src/main.js` (form liên hệ: `src/contact.js`). Khung trang → `index.html`. API → `worker/index.js`.
+2. Nội dung (giá, tài liệu, khoá học) → `src/data.js`; bài viết Tin tức & ghi chép → `src/news.js`. Giao diện → `src/style.css`. Hành vi → `src/main.js` (form liên hệ: `src/contact.js`). Khung trang → `index.html`. API → `worker/index.js`.
 3. Chỉ sửa đúng phần được yêu cầu. Giữ nguyên giao diện và mọi chức năng khác.
 4. Thay đổi rủi ro → nhánh `feat/...` + Preview URL → chờ chủ dự án duyệt rồi mới merge vào `main`.
 5. `npm run build` phải thành công. Thay đổi giao diện → kiểm tra desktop và mobile 390px.

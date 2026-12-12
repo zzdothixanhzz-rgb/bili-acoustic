@@ -240,6 +240,24 @@
   <div class="rd-pages" id="rdPages"></div>
 </div>
 
+<div class="reader article" id="article" hidden role="dialog" aria-modal="true" aria-labelledby="arTitle">
+  <div class="rd-bar">
+    <div class="rd-t"><span class="caps">Tin tức &amp; ghi chép</span><h2 id="arTitleBar"></h2></div>
+    <button class="icon-btn" id="arClose" aria-label="Đóng bài viết">✕</button>
+  </div>
+  <div class="ar-scroll" id="arScroll">
+    <article class="ar-body">
+      <time class="num" id="arDate"></time>
+      <h1 id="arTitle"></h1>
+      <div class="ar-content" id="arContent"></div>
+      <div class="ar-foot">
+        <p>Cần áp dụng cho trạm đo của bạn? Xem các tài liệu chuyên sâu hoặc đặt lịch khảo sát.</p>
+        <div class="ar-actions"><a class="btn sm line" href="#tai-lieu" data-ar-go>Xem tài liệu</a><a class="btn sm" href="#dat-lich" data-ar-go>Đặt lịch khảo sát</a></div>
+      </div>
+    </article>
+  </div>
+</div>
+
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

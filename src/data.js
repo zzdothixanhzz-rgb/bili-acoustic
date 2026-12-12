@@ -34,13 +34,7 @@ export const COURSES = [
   {id:"c4",state:"ended",t:"Python cho dữ liệu AUT",d:"Tư liệu khoá gồm notebook, file kết quả mẫu từ 4 trạm và script xuất báo cáo.",dur:"4 buổi",mode:"Online",start:"Đã học 08.2026",price:null}
 ];
 
-export const NEWS = [
-  {d:"22.10.2026",t:"Bảng quy đổi dB SPL, dBV và dBFS cho kỹ sư đo kiểm",free:true},
-  {d:"10.10.2026",t:"Cùng một loa, vì sao hai trạm đo cho hai đường đáp tuyến khác nhau"},
-  {d:"26.09.2026",t:"Tiếng ồn nền trong hộp cách âm: đo thế nào, bao nhiêu là đủ"},
-  {d:"12.09.2026",t:"Ghi chép: chọn điểm tần số khi làm GRR cho đường đáp tuyến"},
-  {d:"29.08.2026",t:"Rub & Buzz: bốn nguyên nhân hay gặp từ phía linh kiện"},
-  {d:"15.08.2026",t:"Micro đo bị trôi độ nhạy: dấu hiệu nhận biết sớm"}
-];
+// Tin tức & ghi chép: nội dung từng bài nằm trong src/news.js
+export { NEWS } from "./news.js";
 
 export const STATE_LABEL = {open:"Đang mở đăng ký", soon:"Sắp mở", ended:"Đã kết thúc"};

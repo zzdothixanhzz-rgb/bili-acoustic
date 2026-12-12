@@ -82,8 +82,29 @@ $("#courseGrid").innerHTML = COURSES.map(c => `
     <dl class="facts"><dt>Thời lượng</dt><dd>${c.dur}</dd><dt>Hình thức</dt><dd>${c.mode}</dd><dt>Khai giảng</dt><dd class="num">${c.start}</dd></dl>
     <div class="row">${c.price ? `<span class="price num">${vnd(c.price)}</span><button class="btn sm" data-add="${c.id}">Giữ chỗ</button>` : `<span class="status">Tư liệu khoá học</span><a class="btn sm line" href="#lien-he">Liên hệ</a>`}</div>
   </article>`).join("");
-$("#newsList").innerHTML = NEWS.map(n => `<article><time class="num">${n.d}</time><div><h3>${esc(n.t)}${n.free?'<span class="tag">MIỄN PHÍ</span>':""}</h3><button class="more" data-read>Đọc tiếp →</button></div></article>`).join("");
-$("#newsList").addEventListener("click", e => { if(e.target.closest("[data-read]")) toast("Bài viết mẫu: trang chi tiết sẽ mở ở đây khi làm thật."); });
+$("#newsList").innerHTML = NEWS.map(n => `<article><time class="num">${n.d}</time><div><h3>${esc(n.t)}${n.free?'<span class="tag">MIỄN PHÍ</span>':""}</h3>${n.sum?`<p class="sum">${esc(n.sum)}</p>`:""}<a class="more" href="#tin-tuc/${n.id}" data-read="${n.id}">Đọc tiếp →</a></div></article>`).join("");
+
+/* ---------- news article view (#tin-tuc/<id>) ---------- */
+let arLast;
+function openArticle(id){
+  const n = NEWS.find(x=>x.id===id); if(!n) return false;
+  if($("#article").hidden) arLast = document.activeElement;
+  $("#arTitleBar").textContent = n.t; $("#arTitle").textContent = n.t; $("#arDate").textContent = n.d;
+  $("#arContent").innerHTML = n.body;
+  $("#article").hidden = false; document.body.style.overflow = "hidden"; $("#arScroll").scrollTop = 0; $("#arClose").focus();
+  document.title = n.t + " · Bili Acoustic";
+  return true;
+}
+function closeArticle(toHash){
+  if($("#article").hidden) return;
+  $("#article").hidden = true; document.body.style.overflow = ""; document.title = "Bili Acoustic";
+  if(location.hash.startsWith("#tin-tuc/")) history.replaceState(null, "", toHash || "#tin-tuc");
+  if(!toHash){ document.getElementById("tin-tuc").scrollIntoView({block:"start"}); arLast && arLast.focus && arLast.focus(); }
+}
+function routeArticle(){ const m = location.hash.match(/^#tin-tuc\/(.+)$/); if(m && openArticle(decodeURIComponent(m[1]))) return; closeArticle(); }
+window.addEventListener("hashchange", routeArticle);
+$("#arClose").onclick = () => closeArticle();
+$("#article").addEventListener("click", e => { const a = e.target.closest("[data-ar-go]"); if(a){ e.preventDefault(); const h = a.getAttribute("href"); closeArticle(h); document.querySelector(h).scrollIntoView({block:"start"}); } });
 
 /* ---------- cart ---------- */
 function findItem(id){ return DOCS.find(d=>d.id===id) || COURSES.find(c=>c.id===id); }
@@ -101,7 +122,7 @@ function openCart(o){ $("#drawer").hidden=!o; $("#scrim").hidden=!o; if(o) $("#c
 $("#cartBtn").onclick=()=>openCart(true); $("#closeCart").onclick=()=>openCart(false); $("#scrim").onclick=()=>openCart(false);
 $("#checkout").onclick=()=>{ $("#checkoutNote").hidden=false; };
 $("#loginBtn").onclick=()=>toast("Trang mẫu: chức năng đăng nhập sẽ nối khi làm thật.");
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } openCart(false); $("#chatbox").hidden=true; } });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); $("#chatbox").hidden=true; } });
 
 /* ---------- document reader ---------- */
 let rdObs, rdLast;
@@ -149,3 +170,4 @@ function choose(cat, scroll=true){
 }
 renderChips(); renderDocs(); renderCart();
 initContactForm();
+routeArticle();
