@@ -45,8 +45,22 @@ function foil(cat, seed){
 function counts(cat){ return cat==="news" ? NEWS.length : DOCS.filter(d=>d.cat===cat).length; }
 function renderChips(){
   const order=["all","aut","loa","fix","thd","data","news"];
-  $("#chips").innerHTML = order.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${filter===c}">${c==="all"?"Toàn cảnh":"Quầy "+CATS[c].name}${c==="all"?"":`<span class="n num">${counts(c)}</span>`}</button>`).join("");
+  $("#chips").innerHTML = order.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${filter===c}"${c==="all"?"":` aria-label="Quầy ${CATS[c].name}, ${counts(c)}"`}>${c==="all"?"Toàn cảnh":CATS[c].name}${c==="all"?"":`<span class="n num" aria-hidden="true">${counts(c)}</span>`}</button>`).join("");
+  const row=$("#chips"), on=row.querySelector('[aria-pressed="true"]');
+  if(on && row.scrollWidth>row.clientWidth){
+    const l=on.offsetLeft-row.offsetLeft, r=l+on.offsetWidth;
+    if(l<row.scrollLeft+48 || r>row.scrollLeft+row.clientWidth-48) row.scrollLeft=l-(row.clientWidth-on.offsetWidth)/2;
+  }
+  railEdges();
 }
+/* Fade the edge of the chip row that has more chips hidden past it. */
+function railEdges(){
+  const row=$("#chips"), rail=row.parentElement, max=row.scrollWidth-row.clientWidth;
+  rail.classList.toggle("more-l", row.scrollLeft>2);
+  rail.classList.toggle("more-r", max>2 && row.scrollLeft<max-2);
+}
+$("#chips").addEventListener("scroll", railEdges, {passive:true});
+addEventListener("resize", railEdges);
 $("#chips").addEventListener("click", e => { const b=e.target.closest(".chip"); if(b) choose(b.dataset.cat); });
 
 /* ---------- docs ---------- */

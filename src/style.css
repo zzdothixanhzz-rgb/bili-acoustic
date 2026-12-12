@@ -78,9 +78,17 @@ button{font:inherit; color:inherit; cursor:pointer}
 
 /* ---------- chip rail ---------- */
 .rail{border-block:1px solid var(--rule); background:var(--ink)}
-/* Chips wrap onto a new line instead of scrolling sideways, so no label is ever cut at the edge. */
-.rail .wrap{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding-block:12px}
-.chip{flex:none; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 16px; border-radius:16px; border:1px solid var(--rule); background:var(--panel); color:var(--stone); font:400 12.5px/1 var(--f-sans); letter-spacing:.02em; white-space:nowrap}
+/* One row. Labels drop the "Quầy" prefix so all seven fit on a desktop.
+   When the row is wider than the screen it scrolls sideways; a fade on the cut edge
+   (.more-l / .more-r, set in main.js) shows there is more, and the spacer after the
+   last chip lets it scroll fully into view. */
+.rail .wrap{display:flex; justify-content:safe center; gap:6px; padding-block:12px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain}
+.rail .wrap::-webkit-scrollbar{display:none}
+.rail .wrap::after{content:""; flex:none; width:1px}
+.rail.more-r .wrap{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.rail.more-l .wrap{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px); mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.rail.more-l.more-r .wrap{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent); mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.chip{flex:none; display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:16px; border:1px solid var(--rule); background:var(--panel); color:var(--stone); font:400 12.5px/1 var(--f-sans); letter-spacing:.02em; white-space:nowrap}
 .chip:hover{border-color:var(--gold); color:var(--ivory)}
 .chip .n{font-size:11px; color:var(--ash)}
 .chip[aria-pressed="true"]{background:linear-gradient(180deg, #d8b46a, #b48a43); border-color:var(--gold); color:var(--gold-ink); font-weight:500}
