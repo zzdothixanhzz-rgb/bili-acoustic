@@ -78,9 +78,8 @@ button{font:inherit; color:inherit; cursor:pointer}
 
 /* ---------- chip rail ---------- */
 .rail{border-block:1px solid var(--rule); background:var(--ink)}
-.rail .wrap{display:flex; justify-content:safe center; gap:8px; padding-block:12px; overflow-x:auto; scrollbar-width:none}
-.rail .wrap::-webkit-scrollbar{display:none}
-@media (max-width: 1440px){ .rail .wrap{justify-content:flex-start} }
+/* Chips wrap onto a new line instead of scrolling sideways, so no label is ever cut at the edge. */
+.rail .wrap{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding-block:12px}
 .chip{flex:none; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 16px; border-radius:16px; border:1px solid var(--rule); background:var(--panel); color:var(--stone); font:400 12.5px/1 var(--f-sans); letter-spacing:.02em; white-space:nowrap}
 .chip:hover{border-color:var(--gold); color:var(--ivory)}
 .chip .n{font-size:11px; color:var(--ash)}
