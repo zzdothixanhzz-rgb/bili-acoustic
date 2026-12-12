@@ -1,0 +1,321 @@
+// =========================================================================
+// Bili Acoustic — tài khoản khách: /api/auth/*
+//
+//   GET  /api/auth/me       → { user: {name, email, createdAt} | null, captchaSiteKey }
+//   POST /api/auth/signup   → { name, email, password, turnstileToken, website(honeypot) }
+//   POST /api/auth/login    → { email, password }
+//   POST /api/auth/logout
+//
+// Tài khoản khách CHỈ để khách đăng nhập. Không có quyền quản trị, không có API nào
+// cho phép sửa nội dung trang. Nội dung trang chỉ thay đổi qua GitHub của chủ dự án.
+//
+// Lưu trữ: Cloudflare D1, binding "DB" (khai trong wrangler.jsonc). Bảng tự tạo ở lần gọi đầu.
+// Mật khẩu: PBKDF2-SHA256, 100.000 vòng, muối ngẫu nhiên 16 byte. Không lưu mật khẩu gốc.
+// Phiên: token ngẫu nhiên 32 byte trong cookie HttpOnly + Secure + SameSite=Lax;
+//        CSDL chỉ lưu SHA-256 của token.
+// Chống dò mật khẩu: giới hạn số lần sai theo IP và theo email; đăng ký có Turnstile
+//        (khi đã cấu hình TURNSTILE_SECRET_KEY) và giới hạn theo IP.
+// Chống CSRF: POST phải có Origin cùng trang + Content-Type application/json.
+// =========================================================================
+
+import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
+
+const MAX_BODY = 4 * 1024;
+const COOKIE = "__Host-bili_sid";
+const SESSION_DAYS = 30;
+const MAX_SESSIONS_PER_USER = 10;
+const PBKDF2_ITER = 100000; // mức tối đa Workers cho phép
+const MIN_PASS = 8, MAX_PASS = 128;
+
+// [số lần, cửa sổ giây]
+const LIMITS = {
+  loginIp: [30, 15 * 60],
+  loginEmail: [8, 15 * 60],
+  signupIp: [5, 60 * 60],
+};
+
+const MSG = {
+  off: "Chức năng tài khoản đang được thiết lập. Bạn vui lòng quay lại sau.",
+  badOrigin: "Yêu cầu không hợp lệ. Vui lòng tải lại trang rồi thử lại.",
+  badType: "Dữ liệu gửi lên không đúng định dạng.",
+  tooLarge: "Dữ liệu gửi lên quá dài.",
+  method: "Phương thức không được hỗ trợ.",
+  notFound: "Không tìm thấy.",
+  name: "Vui lòng nhập họ tên (tối đa 80 ký tự).",
+  email: "Email không đúng định dạng.",
+  passShort: `Mật khẩu cần ít nhất ${MIN_PASS} ký tự.`,
+  passLong: `Mật khẩu dài tối đa ${MAX_PASS} ký tự.`,
+  passEmail: "Mật khẩu không nên giống email. Vui lòng chọn mật khẩu khác.",
+  taken: "Email này đã có tài khoản. Bạn hãy đăng nhập.",
+  captcha: "Chưa xác minh được bạn không phải robot. Vui lòng làm lại bước xác minh.",
+  wrong: "Email hoặc mật khẩu không đúng.",
+  slowLogin: "Bạn đã nhập sai nhiều lần. Vui lòng thử lại sau 15 phút.",
+  slowSignup: "Đã tạo quá nhiều tài khoản từ mạng này. Vui lòng thử lại sau.",
+  ctrl: "Dữ liệu chứa ký tự không hợp lệ.",
+};
+
+const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+const CTRL = /[\u0000-\u001f\u007f]/;
+
+export async function handleAuth(request, env, url) {
+  const route = url.pathname.slice("/api/auth/".length);
+  const routes = { me: "GET", signup: "POST", login: "POST", logout: "POST" };
+  if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
+  const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
+  if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
+
+  if (!env.DB) {
+    if (route === "me") return json({ user: null, enabled: false });
+    return json({ ok: false, error: MSG.off }, 503);
+  }
+  await ensureSchema(env.DB);
+
+  if (route === "me") return me(request, env);
+
+  if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
+  if (route === "logout") return logout(request, env, url);
+
+  const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
+  const declared = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY) return json({ ok: false, error: MSG.tooLarge }, 413);
+  const raw = await readLimited(request, MAX_BODY);
+  if (raw === null) return json({ ok: false, error: MSG.tooLarge }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ ok: false, error: MSG.badType }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: MSG.badType }, 400);
+
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  if (route === "signup") return signup(body, env, url, ip);
+  return login(body, env, url, ip);
+}
+
+/* ---------- schema ---------- */
+
+let schemaReady = false;
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      pass_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_exp ON sessions(expires_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS auth_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL
+    )`),
+  ]);
+  schemaReady = true;
+}
+
+/* ---------- routes ---------- */
+
+async function me(request, env) {
+  const user = await currentUser(request, env);
+  return json({ user, enabled: true, captchaSiteKey: env.TURNSTILE_SECRET_KEY ? (env.TURNSTILE_SITE_KEY || null) : null });
+}
+
+async function signup(body, env, url, ip) {
+  // Honeypot: người thật không thấy ô này.
+  if (typeof body.website === "string" && body.website.trim() !== "") return json({ ok: false, error: MSG.captcha }, 400);
+
+  const name = cleanLine(body.name);
+  if (name === null) return json({ ok: false, error: MSG.ctrl }, 400);
+  if (!name || [...name].length > 80) return json({ ok: false, error: MSG.name }, 400);
+  const email = normEmail(body.email);
+  if (!email) return json({ ok: false, error: MSG.email }, 400);
+  const pass = typeof body.password === "string" ? body.password : "";
+  const passErr = checkPassword(pass, email);
+  if (passErr) return json({ ok: false, error: passErr }, 400);
+
+  const now = Date.now();
+  if (!(await underLimit(env.DB, `signup:ip:${ip}`, LIMITS.signupIp, now))) return json({ ok: false, error: MSG.slowSignup }, 429);
+
+  if (env.TURNSTILE_SECRET_KEY) {
+    const token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
+    if (!token || token.length > 2048) return json({ ok: false, error: MSG.captcha }, 400);
+    if (!(await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip === "local" ? null : ip))) return json({ ok: false, error: MSG.captcha }, 403);
+  }
+
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+  if (existing) return json({ ok: false, error: MSG.taken }, 409);
+
+  const passHash = await hashPassword(pass);
+  let userId;
+  try {
+    const r = await env.DB.prepare("INSERT INTO users (email, name, pass_hash, created_at) VALUES (?, ?, ?, ?) RETURNING id")
+      .bind(email, name, passHash, now).first();
+    userId = r.id;
+  } catch (err) {
+    if (String(err && err.message).includes("UNIQUE")) return json({ ok: false, error: MSG.taken }, 409);
+    throw err;
+  }
+  await hit(env.DB, `signup:ip:${ip}`, LIMITS.signupIp, now);
+
+  const cookie = await startSession(env.DB, userId, now, url);
+  return json({ ok: true, user: { name, email, createdAt: now } }, 201, { "Set-Cookie": cookie });
+}
+
+async function login(body, env, url, ip) {
+  const email = normEmail(body.email);
+  const pass = typeof body.password === "string" ? body.password : "";
+  if (!email || !pass || pass.length > MAX_PASS) return json({ ok: false, error: MSG.wrong }, 401);
+
+  const now = Date.now();
+  const ipKey = `login:ip:${ip}`, emailKey = `login:email:${email}`;
+  if (!(await underLimit(env.DB, ipKey, LIMITS.loginIp, now)) || !(await underLimit(env.DB, emailKey, LIMITS.loginEmail, now))) {
+    return json({ ok: false, error: MSG.slowLogin }, 429);
+  }
+
+  const user = await env.DB.prepare("SELECT id, name, email, pass_hash, created_at FROM users WHERE email = ?").bind(email).first();
+  // Không có tài khoản vẫn băm thử để thời gian trả lời như nhau.
+  const good = user ? await verifyPassword(pass, user.pass_hash) : (await hashPassword(pass), false);
+  if (!good) {
+    await hit(env.DB, ipKey, LIMITS.loginIp, now);
+    await hit(env.DB, emailKey, LIMITS.loginEmail, now);
+    return json({ ok: false, error: MSG.wrong }, 401);
+  }
+  await env.DB.prepare("DELETE FROM auth_limits WHERE key = ?").bind(emailKey).run();
+
+  const cookie = await startSession(env.DB, user.id, now, url);
+  return json({ ok: true, user: { name: user.name, email: user.email, createdAt: user.created_at } }, 200, { "Set-Cookie": cookie });
+}
+
+async function logout(request, env, url) {
+  const token = readCookie(request);
+  if (token) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256hex(token)).run();
+  return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url) });
+}
+
+/* ---------- sessions ---------- */
+
+async function currentUser(request, env) {
+  const token = readCookie(request);
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    `SELECT u.name, u.email, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.id = ? AND s.expires_at > ?`
+  ).bind(await sha256hex(token), Date.now()).first();
+  return row ? { name: row.name, email: row.email, createdAt: row.created_at } : null;
+}
+
+async function startSession(db, userId, now, url) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const expires = now + SESSION_DAYS * 86400 * 1000;
+  await db.batch([
+    db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now),
+    db.prepare(`DELETE FROM sessions WHERE user_id = ? AND id NOT IN
+      (SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?)`).bind(userId, userId, MAX_SESSIONS_PER_USER - 1),
+    db.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256hex(token), userId, now, expires),
+    db.prepare("DELETE FROM auth_limits WHERE reset_at <= ?").bind(now),
+  ]);
+  return `${COOKIE}=${token}; Max-Age=${SESSION_DAYS * 86400}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function clearCookie() {
+  return `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function readCookie(request) {
+  const header = request.headers.get("Cookie") || "";
+  for (const part of header.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === COOKIE) {
+      const v = part.slice(i + 1).trim();
+      return /^[A-Za-z0-9_-]{43}$/.test(v) ? v : null;
+    }
+  }
+  return null;
+}
+
+/* ---------- rate limits ---------- */
+
+async function underLimit(db, key, [max], now) {
+  const row = await db.prepare("SELECT count, reset_at FROM auth_limits WHERE key = ?").bind(key).first();
+  return !row || row.reset_at <= now || row.count < max;
+}
+
+async function hit(db, key, [, windowSec], now) {
+  await db.prepare(`INSERT INTO auth_limits (key, count, reset_at) VALUES (?1, 1, ?2)
+    ON CONFLICT(key) DO UPDATE SET
+      count = CASE WHEN reset_at <= ?3 THEN 1 ELSE count + 1 END,
+      reset_at = CASE WHEN reset_at <= ?3 THEN ?2 ELSE reset_at END`)
+    .bind(key, now + windowSec * 1000, now).run();
+}
+
+/* ---------- input ---------- */
+
+function cleanLine(v) {
+  if (typeof v !== "string") return "";
+  const s = v.normalize("NFC").trim().replace(/\s+/g, " ");
+  return CTRL.test(s) ? null : s;
+}
+
+function normEmail(v) {
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase();
+  return s.length <= 254 && EMAIL_RE.test(s) ? s : null;
+}
+
+function checkPassword(pass, email) {
+  const n = [...pass].length;
+  if (n < MIN_PASS) return MSG.passShort;
+  if (n > MAX_PASS) return MSG.passLong;
+  if (pass.trim().toLowerCase() === email || pass.trim().toLowerCase() === email.split("@")[0]) return MSG.passEmail;
+  return null;
+}
+
+/* ---------- crypto ---------- */
+
+const enc = new TextEncoder();
+
+async function pbkdf2(pass, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pass.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+
+async function hashPassword(pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await pbkdf2(pass, salt, PBKDF2_ITER);
+  return `pbkdf2-sha256$${PBKDF2_ITER}$${b64url(salt)}$${b64url(hash)}`;
+}
+
+async function verifyPassword(pass, stored) {
+  const [alg, iterStr, saltStr, hashStr] = String(stored).split("$");
+  const iter = Number(iterStr);
+  if (alg !== "pbkdf2-sha256" || !Number.isInteger(iter) || iter < 1 || iter > PBKDF2_ITER) return false;
+  const want = unb64url(hashStr);
+  const got = await pbkdf2(pass, unb64url(saltStr), iter);
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got[i] ^ want[i];
+  return diff === 0;
+}
+
+async function sha256hex(s) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+  return [...d].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function b64url(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function unb64url(s) {
+  const bin = atob(String(s).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}

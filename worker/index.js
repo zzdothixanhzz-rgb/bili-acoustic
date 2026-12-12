@@ -1,15 +1,18 @@
 // =========================================================================
 // Bili Acoustic — Worker cho /api/*
 // Mọi đường dẫn khác do Cloudflare phục vụ thẳng từ dist/ (xem wrangler.jsonc).
+// /api/auth/* (tài khoản khách: đăng ký, đăng nhập, đăng xuất) nằm ở worker/auth.js.
 //
 // Secret (Cloudflare → Settings → Variables and Secrets, hoặc .dev.vars khi chạy local):
 //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, CONTACT_TO_EMAIL, TURNSTILE_SITE_KEY
 // Không đặt giá trị nào trong mã nguồn.
 // =========================================================================
 
+import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
+import { handleAuth } from "./auth.js";
+
 const MAX_BODY_BYTES = 10 * 1024;
 const FROM_ADDRESS = "Bili Acoustic <onboarding@resend.dev>";
-const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const RESEND_URL = "https://api.resend.com/emails";
 
 export const SERVICES = [
@@ -43,6 +46,7 @@ export default {
         if (request.method !== "GET" && request.method !== "HEAD") return json({ ok: false, error: MSG.method }, 405, { Allow: "GET, HEAD" });
         return json({ siteKey: env.TURNSTILE_SITE_KEY || null });
       }
+      if (url.pathname.startsWith("/api/auth/")) return await handleAuth(request, env, url);
       if (url.pathname === "/api/contact") {
         if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
         return await handleContact(request, env, url);
@@ -91,34 +95,6 @@ async function handleContact(request, env, url) {
   if (!sent) return json({ ok: false, error: MSG.sendFailed }, 502);
 
   return json({ ok: true });
-}
-
-function isAllowedOrigin(origin, url) {
-  if (!origin) return false;
-  let o;
-  try { o = new URL(origin); } catch { return false; }
-  if (o.host === url.host && (o.protocol === "https:" || isLocal(o.hostname))) return true;
-  // Khi dev: trang chạy ở Vite (localhost:5173) gọi sang wrangler dev (localhost:8787).
-  return isLocal(o.hostname) && isLocal(url.hostname);
-}
-const isLocal = h => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
-
-async function readLimited(request, limit) {
-  if (!request.body) return "";
-  const reader = request.body.getReader();
-  const chunks = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > limit) { await reader.cancel(); return null; }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(size);
-  let off = 0;
-  for (const c of chunks) { all.set(c, off); off += c.byteLength; }
-  return new TextDecoder().decode(all);
 }
 
 /* ---------- validation ---------- */
@@ -176,25 +152,6 @@ export function validate(body) {
   }
   if (!out.turnstileToken) return { error: "Vui lòng hoàn tất bước xác minh chống spam." };
   return { data: out };
-}
-
-/* ---------- Turnstile ---------- */
-
-async function verifyTurnstile(token, secret, ip) {
-  const form = new FormData();
-  form.append("secret", secret);
-  form.append("response", token);
-  if (ip) form.append("remoteip", ip);
-  try {
-    const res = await fetch(SITEVERIFY_URL, { method: "POST", body: form, signal: AbortSignal.timeout(10000) });
-    if (!res.ok) { console.error("turnstile_http", res.status); return false; }
-    const out = await res.json();
-    if (out.success !== true) console.error("turnstile_rejected", (out["error-codes"] || []).join(","));
-    return out.success === true;
-  } catch (err) {
-    console.error("turnstile_fetch", err && err.name);
-    return false;
-  }
 }
 
 /* ---------- Email (Resend) ---------- */
@@ -274,16 +231,3 @@ async function sendEmail(env, d) {
   }
 }
 
-/* ---------- helpers ---------- */
-
-function json(obj, status = 200, extra = {}) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-      ...extra,
-    },
-  });
-}

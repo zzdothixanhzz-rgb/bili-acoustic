@@ -37,7 +37,10 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
         <span class="badge num" id="cartCount" hidden>0</span>
       </button>
-      <button class="btn login-btn" id="loginBtn">Đăng nhập</button>
+      <button class="btn login-btn" id="loginBtn" aria-haspopup="dialog">Đăng nhập</button>
+      <button class="icon-btn acct-btn" id="acctBtn" aria-label="Đăng nhập" aria-haspopup="dialog">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>
+      </button>
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -238,6 +241,66 @@
     <button class="icon-btn" id="rdClose" aria-label="Đóng tài liệu">✕</button>
   </div>
   <div class="rd-pages" id="rdPages"></div>
+</div>
+
+<div class="auth" id="auth" hidden>
+  <div class="auth-scrim" data-auth-close></div>
+  <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <header class="auth-head">
+      <div><span class="caps">Tài khoản khách</span><h2 id="authTitle">Đăng nhập</h2></div>
+      <button class="icon-btn" type="button" data-auth-close aria-label="Đóng">✕</button>
+    </header>
+
+    <div class="auth-tabs" id="authTabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+      <button type="button" role="tab" id="tab-login" aria-controls="loginForm" aria-selected="true" data-auth-view="login">Đăng nhập</button>
+      <button type="button" role="tab" id="tab-signup" aria-controls="signupForm" aria-selected="false" data-auth-view="signup" tabindex="-1">Tạo tài khoản</button>
+    </div>
+
+    <form class="contact auth-form" id="loginForm" role="tabpanel" aria-labelledby="tab-login" novalidate>
+      <div class="field">
+        <label for="li-email">Email</label>
+        <input id="li-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="li-pass">Mật khẩu</label>
+        <div class="pw"><input id="li-pass" name="password" type="password" autocomplete="current-password" maxlength="128" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="li-pass">Hiện</button></div>
+      </div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Đăng nhập</button>
+      <p class="auth-alt">Chưa có tài khoản? <button type="button" class="linkish" data-auth-view="signup">Tạo tài khoản</button></p>
+      <p class="auth-alt">Quên mật khẩu? Gọi hoặc nhắn Zalo 0328 225 886, bên mình sẽ hỗ trợ.</p>
+    </form>
+
+    <form class="contact auth-form" id="signupForm" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
+      <div class="field">
+        <label for="su-name">Họ tên</label>
+        <input id="su-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label for="su-email">Email</label>
+        <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="su-pass">Mật khẩu <span class="opt">(ít nhất 8 ký tự)</span></label>
+        <div class="pw"><input id="su-pass" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="su-pass">Hiện</button></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="su-website">Website</label><input id="su-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="captcha" id="su-captcha"></div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Tạo tài khoản</button>
+      <p class="auth-alt">Đã có tài khoản? <button type="button" class="linkish" data-auth-view="login">Đăng nhập</button></p>
+    </form>
+
+    <div class="auth-account" id="accountView" hidden>
+      <dl class="facts">
+        <dt>Họ tên</dt><dd id="acName"></dd>
+        <dt>Email</dt><dd id="acEmail"></dd>
+        <dt>Tham gia</dt><dd class="num" id="acSince"></dd>
+      </dl>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn line" type="button" id="logoutBtn">Đăng xuất</button>
+    </div>
+  </section>
 </div>
 
 <div class="reader article" id="article" hidden role="dialog" aria-modal="true" aria-labelledby="arTitle">

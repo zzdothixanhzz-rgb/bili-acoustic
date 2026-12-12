@@ -304,3 +304,37 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .ar-foot p{margin:0 0 16px; color:var(--stone)}
 .ar-actions{display:flex; flex-wrap:wrap; justify-content:center; gap:12px}
 @media (max-width: 560px){ .ar-scroll{padding-top:28px} .ar-content{font-size:15.5px} .ar-content th,.ar-content td{padding:8px 6px} .ar-foot{padding:22px 16px} }
+
+/* ---------- tài khoản khách (#auth) ---------- */
+.acct-btn{display:none}
+.acct-btn.on{border-color:var(--gold); background:rgba(201,163,90,.12)}
+@media (max-width: 680px){ .acct-btn{display:grid} }
+.login-btn{max-width:190px}
+.login-btn .nm{overflow:hidden; text-overflow:ellipsis}
+.auth{position:fixed; inset:0; z-index:58; display:grid; place-items:center; padding:max(16px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
+.auth[hidden]{display:none}
+.auth-scrim{position:absolute; inset:0; background:rgba(0,0,0,.68)}
+.auth-panel{position:relative; width:min(440px, 100%); max-height:100%; overflow-y:auto; background:var(--ink-2); border:1px solid var(--rule-gold); padding:24px 26px 26px; box-shadow:0 30px 60px -30px #000}
+.auth-panel::before{content:""; position:absolute; inset:0 0 auto; height:2px; background:linear-gradient(90deg, transparent, var(--gold), transparent); opacity:.7}
+.auth-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--rule)}
+.auth-head .caps{color:var(--gold); font-size:10px}
+.auth-head h2{font-size:30px; font-weight:500; margin-top:6px}
+.auth-tabs{display:grid; grid-template-columns:1fr 1fr; margin:18px 0 4px; border:1px solid var(--rule)}
+.auth-tabs button{height:40px; background:transparent; border:0; color:var(--stone); font:500 11px/1 var(--f-sans); letter-spacing:.16em; text-transform:uppercase}
+.auth-tabs button[aria-selected="true"]{background:linear-gradient(180deg, #d8b46a, #b48a43); color:var(--gold-ink)}
+.auth-tabs[hidden]{display:none}
+.contact.auth-form{grid-template-columns:minmax(0,1fr); gap:16px; padding:18px 0 0; background:none; border:0; max-width:none}
+.auth-form[hidden],.auth-account[hidden]{display:none}
+.auth-form .btn,.auth-account .btn{width:100%}
+.auth-form .form-status,.auth-account .form-status{margin:0; font-size:14px}
+.auth-form .form-status:empty,.auth-account .form-status:empty{display:none}
+.auth-form .form-status.err,.auth-account .form-status.err{color:#e08f80}
+.auth-form .btn:disabled,.auth-account .btn:disabled{opacity:.55; cursor:progress}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw-toggle{position:absolute; right:6px; top:50%; transform:translateY(-50%); height:32px; padding:0 10px; background:none; border:0; color:var(--champagne); font:500 11px/1 var(--f-sans); letter-spacing:.12em; text-transform:uppercase}
+.auth-alt{margin:0; font-size:13px; color:var(--stone); text-align:center}
+.auth-account{display:grid; gap:18px; padding-top:20px}
+.auth-account .facts{font-size:15px; gap:10px 18px}
+.auth-account .facts dd{overflow-wrap:anywhere}
+@media (max-width: 560px){ .auth{place-items:end center; padding-bottom:0} .auth-panel{width:100%; border-bottom:0; padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px))} }

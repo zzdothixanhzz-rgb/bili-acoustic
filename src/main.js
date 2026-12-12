@@ -6,6 +6,7 @@
 // =========================================================================
 import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL } from "./data.js";
 import { initContactForm } from "./contact.js";
+import { initAccount } from "./account.js";
 
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const $ = s => document.querySelector(s);
@@ -135,7 +136,6 @@ document.addEventListener("click", e => {
 function openCart(o){ $("#drawer").hidden=!o; $("#scrim").hidden=!o; if(o) $("#closeCart").focus(); }
 $("#cartBtn").onclick=()=>openCart(true); $("#closeCart").onclick=()=>openCart(false); $("#scrim").onclick=()=>openCart(false);
 $("#checkout").onclick=()=>{ $("#checkoutNote").hidden=false; };
-$("#loginBtn").onclick=()=>toast("Trang mẫu: chức năng đăng nhập sẽ nối khi làm thật.");
 document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); $("#chatbox").hidden=true; } });
 
 /* ---------- document reader ---------- */
@@ -184,4 +184,5 @@ function choose(cat, scroll=true){
 }
 renderChips(); renderDocs(); renderCart();
 initContactForm();
+initAccount({ toast });
 routeArticle();
