@@ -1,7 +1,7 @@
 // Cấu hình Cloudflare Workers (static assets + Worker cho /api/*).
 // Cloudflare chạy: npm run build → npx wrangler deploy
 // - Mọi đường dẫn KHÔNG thuộc /api/* được phục vụ thẳng từ dist/ như trước (Worker không chạy).
-// - /api/* chạy worker/index.js (form Liên hệ / Đặt lịch khảo sát).
+// - /api/* chạy worker/index.js (form Liên hệ / Đặt lịch khảo sát, tài khoản khách /api/auth/*).
 // Secret (RESEND_API_KEY, TURNSTILE_SECRET_KEY, CONTACT_TO_EMAIL, TURNSTILE_SITE_KEY) nhập ở
 // Cloudflare → Workers & Pages → bili-acoustic → Settings → Variables and Secrets. Không ghi giá trị ở đây.
 // "keep_vars": true để `wrangler deploy` không xoá biến đã nhập trên Dashboard.
@@ -18,5 +18,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  "previews": {}
+  "previews": {},
+  // Tài khoản khách (worker/auth.js). Lần deploy đầu, Wrangler tự tạo CSDL D1 tên này trong tài khoản
+  // Cloudflare của chủ dự án và ghi lại; bảng tự tạo ở lần gọi API đầu tiên.
+  "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users" }]
 }
