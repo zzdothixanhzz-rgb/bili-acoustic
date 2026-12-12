@@ -277,6 +277,7 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 }
 
 /* ---------- news article view ---------- */
+.reader.article{background:var(--ink)}
 .ar-scroll{flex:1; overflow-y:auto; padding:44px max(16px, env(safe-area-inset-right,0px)) calc(56px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
 .ar-body{max-width:720px; margin-inline:auto}
 .ar-body > time{display:block; font:italic 600 17px/1.4 var(--f-serif); color:var(--gold); margin-bottom:10px}
