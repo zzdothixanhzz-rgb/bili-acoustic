@@ -24,13 +24,23 @@ export const NEWS = [
 
 <h4>Bảng tra nhanh</h4>
 <table>
-  <thead><tr><th>Áp suất</th><th>dB SPL</th><th>Điện áp</th><th>dBV</th></tr></thead>
+  <thead><tr><th>Áp suất âm</th><th>dB SPL</th></tr></thead>
   <tbody>
-    <tr><td>0,02 Pa</td><td>60</td><td>1 mV</td><td>−60</td></tr>
-    <tr><td>0,2 Pa</td><td>80</td><td>10 mV</td><td>−40</td></tr>
-    <tr><td>1 Pa</td><td>94</td><td>100 mV</td><td>−20</td></tr>
-    <tr><td>2 Pa</td><td>100</td><td>0,7746 V</td><td>−2,2 (= 0 dBu)</td></tr>
-    <tr><td>20 Pa</td><td>120</td><td>1 V</td><td>0</td></tr>
+    <tr><td>0,02 Pa</td><td>60</td></tr>
+    <tr><td>0,2 Pa</td><td>80</td></tr>
+    <tr><td>1 Pa</td><td>94</td></tr>
+    <tr><td>2 Pa</td><td>100</td></tr>
+    <tr><td>20 Pa</td><td>120</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Điện áp (rms)</th><th>dBV</th></tr></thead>
+  <tbody>
+    <tr><td>1 mV</td><td>−60</td></tr>
+    <tr><td>10 mV</td><td>−40</td></tr>
+    <tr><td>100 mV</td><td>−20</td></tr>
+    <tr><td>0,7746 V</td><td>−2,2 (bằng 0 dBu)</td></tr>
+    <tr><td>1 V</td><td>0</td></tr>
   </tbody>
 </table>
 
@@ -44,7 +54,7 @@ export const NEWS = [
 <h4>Áp dụng khi đọc thông số micro</h4>
 <p>Micro analog thường ghi độ nhạy theo dBV/Pa, tức điện áp ra khi đặt trong âm 94 dB SPL. Một micro −38 dBV/Pa cho khoảng 12,6 mV ở 94 dB SPL. Muốn biết điện áp ra ở mức khác, chỉ cần cộng phần chênh: ở 114 dB SPL, điện áp ra là −38 + 20 = −18 dBV, khoảng 126 mV.</p>
 <p>Micro số (MEMS ngõ ra PDM hoặc I²S) ghi độ nhạy theo dBFS tại 94 dB SPL, ví dụ −26 dBFS. Con số này cho biết còn khoảng 26 dB trước khi chạm trần thang số, tức micro bắt đầu bị cắt đỉnh quanh 120 dB SPL với tín hiệu sin.</p>
-<p>Khi một báo cáo ghi "độ nhạy −42 dB" mà không ghi tham chiếu, hãy hỏi lại trước khi so sánh. Lệch tham chiếu giữa dBV và dBu đã là 2,2 dB, đủ để một lô hàng tốt bị đánh trượt.</p>
+<p>Khi một báo cáo ghi "độ nhạy −42 dB" mà không ghi tham chiếu, hãy hỏi lại trước khi so sánh. Chỉ riêng chênh lệch giữa dBV và dBu đã là 2,2 dB, đủ để đánh giá sai một lô hàng.</p>
 `
 },
 {
