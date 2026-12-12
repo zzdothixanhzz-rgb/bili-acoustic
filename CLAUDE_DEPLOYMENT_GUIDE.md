@@ -27,8 +27,8 @@
 - `src/contact.js`: form Liên hệ / Đặt lịch khảo sát (`#dat-lich`). Tải script Turnstile khi form sắp vào màn hình, gửi JSON tới `/api/contact`.
 - `worker/index.js`: Worker cho `/api/*` (validate, kiểm tra Origin, honeypot, Turnstile, gửi email Resend từ `onboarding@resend.dev`).
 - `public/`: copy nguyên vào `dist/`. Gồm `showroom.jpg`, `favicon.svg`, `_headers` (header bảo mật/cache), `robots.txt`.
-  - `public/docs/<thu-muc>/cover-01.jpg` và `p-01.jpg … p-NN.jpg` (ảnh trang 1000×1416), cùng `public/docs/<ten>.pdf`.
-- `scripts/check-assets.mjs`: chạy trước build. Báo lỗi nếu thiếu file mà `data.js` tham chiếu, hoặc có file > 25 MiB.
+  - `public/docs/<thu-muc>/cover-01.jpg` và `p-01.jpg … p-03.jpg` (3 trang đọc thử, 1000×1416). PDF đầy đủ KHÔNG đặt ở đây: nó nằm trong bộ .zip ở kho R2 riêng.
+- `scripts/check-assets.mjs`: chạy trước build. Báo lỗi nếu thiếu file mà `data.js` tham chiếu, có file > 25 MiB, hoặc có PDF / zip / Excel / Word / ảnh trang sau phần đọc thử trong `public/`.
 - `.github/workflows/ci.yml`: CI chạy build và quét secret. CI không deploy.
 
 ## 3. Lệnh
@@ -77,10 +77,10 @@ Giới hạn Free: 20.000 file và 25 MiB mỗi file.
 
 - **Sửa giá / mô tả / thêm tin tức / khoá học:** chỉ sửa `src/data.js`.
 - **Thêm tài liệu mới:**
-  1. Đặt PDF vào `public/docs/<ten>.pdf`.
-  2. Xuất ảnh trang: `pdftoppm -jpeg -jpegopt quality=85 -scale-to-x 1000 -scale-to-y 1416 public/docs/<ten>.pdf public/docs/<thu-muc>/p` (tạo `p-01.jpg…`). Ảnh bìa `cover-01.jpg` rộng 400–480px.
-  3. Thêm 1 dòng vào `DOCS` với `id` mới (`d13`…), `cat` thuộc `aut|loa|fix|thd|data`, và `read.pages` bằng đúng số trang.
-  4. `npm run build` để script kiểm tra đủ file.
+  1. Giữ PDF ngoài repo. Xuất 3 trang đọc thử: `pdftoppm -jpeg -jpegopt quality=85 -scale-to-x 1000 -scale-to-y 1416 -f 1 -l 3 <ten>.pdf public/docs/<thu-muc>/p` (tạo `p-01.jpg…p-03.jpg`). Ảnh bìa `cover-01.jpg` rộng 400–480px.
+  2. Thêm 1 dòng vào `DOCS` với `id` mới (`d13`…), `cat` thuộc `aut|loa|fix|thd|data`, và `read.pages` bằng tổng số trang của tài liệu (trang hiện "3 trang đầu trong N trang").
+  3. `npm run build` để script kiểm tra đủ file.
+  4. Chủ trang nén PDF + file kèm thành .zip rồi tải lên ở `/quan-ly/` → Bộ tài liệu tải về.
 - **Đổi màu:** sửa biến trong `:root` của `src/style.css`.
 - **Đổi vùng bấm showroom:** sửa `HOT` trong `data.js` (toạ độ tỉ lệ 0–1 theo ảnh 1800×900).
 

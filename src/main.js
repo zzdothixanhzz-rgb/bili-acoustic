@@ -4,7 +4,7 @@
 // module and a data file). Only the contact form (src/contact.js) calls
 // /api/contact on our own Worker.
 // =========================================================================
-import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL } from "./data.js";
+import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL, PREVIEW_PAGES } from "./data.js";
 import { initContactForm } from "./contact.js";
 import { initAccount } from "./account.js";
 
@@ -70,7 +70,7 @@ function renderDocs(){
   const list = DOCS.filter(d => (filter==="all"||filter==="news"||d.cat===filter) && (!q || (d.t+" "+d.d+" "+CATS[d.cat].name).toLowerCase().includes(q)));
   $("#docGrid").innerHTML = list.length ? list.map(d => `
     <article class="doc">
-      ${d.read ? `<button class="book real" data-read-doc="${d.id}" aria-label="Đọc tài liệu ${esc(d.t)}"><img src="${d.read.cover}" alt="" loading="lazy"><span class="ribbon">Đọc ngay</span></button>` : `<div class="book" style="background:linear-gradient(160deg, color-mix(in srgb, var(--leather-${d.cat}) 80%, #fff 6%), var(--leather-${d.cat}) 55%, color-mix(in srgb, var(--leather-${d.cat}) 70%, #000))">
+      ${d.read ? `<button class="book real" data-read-doc="${d.id}" aria-label="Đọc thử tài liệu ${esc(d.t)}"><img src="${d.read.cover}" alt="" loading="lazy"><span class="ribbon">Đọc thử</span></button>` : `<div class="book" style="background:linear-gradient(160deg, color-mix(in srgb, var(--leather-${d.cat}) 80%, #fff 6%), var(--leather-${d.cat}) 55%, color-mix(in srgb, var(--leather-${d.cat}) 70%, #000))">
         <span class="pub">BILI ACOUSTIC</span>
         ${foil(d.cat, +d.id.slice(1))}
         <span class="ct">${esc(d.t)}</span>
@@ -79,7 +79,7 @@ function renderDocs(){
       <p class="meta">${esc(CATS[d.cat].name)} · ${esc(d.x)}</p>
       <h3>${esc(d.t)}</h3>
       <p class="desc">${esc(d.d)}</p>
-      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">Đọc tài liệu · ${d.read.pages} trang →</button>` : ""}
+      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">Đọc thử ${Math.min(PREVIEW_PAGES, d.read.pages)} trang đầu →</button>` : ""}
       <div class="row"><span class="price num">${vnd(d.price)}</span><button class="btn sm line" data-add="${d.id}">Thêm vào giỏ</button></div>
     </article>`).join("") : `<p class="empty">Không có tài liệu khớp “${esc(query)}”. Thử từ khoá khác, ví dụ “THD” hoặc “GRR”.</p>`;
   const scope = (filter==="all"||filter==="news") ? "tất cả các quầy" : "Quầy "+CATS[filter].name;
@@ -143,17 +143,27 @@ let rdObs, rdLast;
 function openReader(id){
   const d = DOCS.find(x=>x.id===id); if(!d || !d.read) return;
   rdLast = document.activeElement;
-  $("#rdTitle").textContent = d.t; $("#rdPdf").href = d.read.pdf;
-  const n = d.read.pages;
-  $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="Trang ${i+1}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("");
-  $("#rdCount").textContent = `Trang 1 / ${n}`;
+  $("#rdTitle").textContent = d.t; $("#rdBuy").dataset.add = d.id;
+  // Chỉ có ảnh của vài trang đầu trên trang công khai; bản đầy đủ nằm trong bộ .zip cho khách đã mua.
+  const total = d.read.pages, n = Math.min(PREVIEW_PAGES, total);
+  $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="Trang ${i+1}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("")
+    + `<div class="rd-end"><span class="caps">Hết phần đọc thử</span>
+        <p>Bạn vừa xem ${n} trang đầu trong ${total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.</p>
+        <div class="rd-end-btns"><button class="btn sm" type="button" data-add="${d.id}">Thêm vào giỏ · ${vnd(d.price)}</button><button class="btn sm line" type="button" data-rd-contact>Liên hệ mua</button></div></div>`;
+  $("#rdCount").textContent = `Trang 1 / ${n} · đọc thử`;
   $("#reader").hidden = false; document.body.style.overflow = "hidden"; $("#rdPages").scrollTop = 0; $("#rdClose").focus();
   rdObs && rdObs.disconnect();
-  rdObs = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting) $("#rdCount").textContent = `Trang ${en.target.dataset.pg} / ${n}`; }), {root:$("#rdPages"), threshold:.5});
+  rdObs = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting) $("#rdCount").textContent = `Trang ${en.target.dataset.pg} / ${n} · đọc thử`; }), {root:$("#rdPages"), threshold:.5});
   $("#rdPages").querySelectorAll("img").forEach(im => rdObs.observe(im));
 }
 function closeReader(){ $("#reader").hidden = true; document.body.style.overflow = ""; rdObs && rdObs.disconnect(); rdLast && rdLast.focus && rdLast.focus(); }
 $("#rdClose").onclick = closeReader;
+$("#rdPages").addEventListener("click", e => {
+  if(!e.target.closest("[data-rd-contact]")) return;
+  closeReader();
+  const sel = $("#cf-service"); sel.value = "Mua tài liệu / khoá học"; sel.dispatchEvent(new Event("change", {bubbles:true}));
+  document.getElementById("dat-lich").scrollIntoView({block:"start"});
+});
 document.addEventListener("click", e => { const r = e.target.closest("[data-read-doc]"); if(r) openReader(r.dataset.readDoc); });
 $("#menuBtn").onclick=()=>{ const n=$("#nav"); n.classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", n.classList.contains("open")); };
 $("#nav").addEventListener("click", e => { if(e.target.tagName==="A") $("#nav").classList.remove("open"); });

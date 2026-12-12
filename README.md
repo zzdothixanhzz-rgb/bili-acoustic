@@ -136,13 +136,9 @@ Trang **không** gọi Claude API, **không** có cơ sở dữ liệu, **không
 
 ### ⚠️ Lưu ý quan trọng về tài liệu bán phí
 
-Giống bản Artifact, **toàn bộ 12 PDF và ảnh từng trang đều công khai**. Ai có đường link (ví dụ `/docs/thd-va-rub-buzz.pdf`) đều tải được mà không cần mua. Trên Internet, các file này có thể bị bot hoặc công cụ tìm kiếm thu thập.
+Từ 12/2026: `public/docs/` chỉ còn **ảnh bìa và 3 trang đọc thử** của mỗi tài liệu (`PREVIEW_PAGES` trong `src/data.js`). PDF đầy đủ và file kèm nằm trong bộ `.zip` ở kho riêng **Cloudflare R2** `bili-acoustic-files`; khách đã được cấp sản phẩm tải qua `/api/auth/download` (xem `docs/TAI_KHOAN_KHACH.md`). `npm run build` báo lỗi nếu có PDF, file zip/Excel/Word hay ảnh trang sau phần đọc thử nằm trong `public/`.
 
-Đề xuất khi bắt đầu bán thật:
-1. Chỉ để công khai **ảnh bìa và 2–3 trang xem thử** trong `public/docs/`.
-2. Chuyển PDF đầy đủ sang **Cloudflare R2** (bucket riêng tư).
-3. Viết Pages Function `/api/download/:docId`: kiểm tra người dùng đã thanh toán (dữ liệu trong D1), rồi trả file hoặc link R2 có chữ ký, hết hạn sau vài phút.
-4. Sửa `src/data.js`: trường `read.pages` chỉ đếm số trang xem thử, nút "Mở bản PDF" trỏ tới `/api/download/...`.
+Lưu ý: kho mã GitHub này đang công khai, nên các PDF đầy đủ từng đưa lên trước đây vẫn xem được trong lịch sử commit.
 
 ---
 
