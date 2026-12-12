@@ -10,3 +10,10 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 # Muốn gửi thử email thật từ máy: điền API key Resend của bạn và email đã đăng ký Resend.
 RESEND_API_KEY=
 CONTACT_TO_EMAIL=
+
+# Tài khoản nhận tiền cho nút Thanh toán (worker/vietqr.js, docs/THANH_TOAN.md).
+# Khi chạy local chỉ dùng số giả. Số thật chỉ nhập trên Cloudflare.
+PAY_BANK_BIN=970436
+PAY_BANK_NAME=Vietcombank
+PAY_ACCOUNT_NO=0000000000
+PAY_ACCOUNT_NAME=TAI KHOAN THU

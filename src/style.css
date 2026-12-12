@@ -354,3 +354,28 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .owned-list .dl{justify-self:start; margin-top:6px; color:var(--champagne); font-size:13px; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--rule-gold)}
 .owned-list .dl:hover{color:var(--ivory)}
 .owned-list .dl:focus-visible{outline:1px solid var(--champagne); outline-offset:3px}
+
+/* ---------- thanh toán chuyển khoản (#payBox, src/checkout.js) ---------- */
+.cart-how{font-size:12.5px; color:var(--ash)}
+#checkoutNote{color:#e08f80}
+.auth-why{margin:14px 0 0; padding:10px 12px; border-left:2px solid var(--gold); background:var(--panel); color:var(--stone); font-size:13.5px; line-height:1.5}
+.auth-why[hidden]{display:none}
+.pay-body{display:grid; gap:14px; padding-top:18px}
+.pay-qr{justify-self:center; width:min(240px, 70vw); aspect-ratio:1; background:#fff; padding:6px; border:1px solid var(--rule-gold)}
+.pay-qr svg{display:block; width:100%; height:100%}
+.pay-hint{margin:0; text-align:center; color:var(--stone); font-size:13px}
+.pay-facts{font-size:14.5px; gap:9px 16px}
+.pay-facts dd{overflow-wrap:anywhere}
+.pay-facts dd b{font-weight:600; color:var(--champagne); letter-spacing:.04em}
+.pay-facts .linkish{font-size:12px; margin-left:6px}
+.pay-items{list-style:none; margin:0; padding:0; border-top:1px solid var(--rule); font-size:13px}
+.pay-items li{display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--rule); color:var(--stone)}
+.pay-items .p{flex:none; color:var(--ivory)}
+.pay-note{margin:0; font-size:12.5px; line-height:1.55; color:var(--stone)}
+.pay-note b{color:var(--ivory); font-weight:500}
+.pay-body .btn{width:100%}
+.pay-body .form-status{margin:0; font-size:14px}
+.pay-body .form-status:empty{display:none}
+.pay-body .form-status.err{color:#e08f80}
+.pay-cancel{justify-self:center; color:var(--stone)}
+.owned-list button.dl{background:none; border:0; padding:0; cursor:pointer}

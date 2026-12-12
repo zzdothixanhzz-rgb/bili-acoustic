@@ -219,8 +219,35 @@
   <div class="cart-list" id="cartList"></div>
   <div class="total"><span class="caps" style="color:var(--stone)">Tạm tính</span><span class="price num" id="cartTotal">0₫</span></div>
   <button class="btn" id="checkout">Thanh toán</button>
-  <p class="note" id="checkoutNote" hidden>Đây là trang mẫu nên chưa nối cổng thanh toán. Khi làm thật, bước này sẽ tạo mã đơn và mã QR chuyển khoản.</p>
+  <p class="note" id="checkoutNote" role="alert" hidden></p>
+  <p class="note cart-how">Bấm Thanh toán để nhận mã đơn và mã QR chuyển khoản. Bạn cần đăng nhập để sản phẩm được ghi vào tài khoản.</p>
 </aside>
+
+<div class="auth pay" id="payBox" hidden>
+  <div class="auth-scrim" data-pay-close></div>
+  <section class="auth-panel pay-panel" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <header class="auth-head">
+      <div><span class="caps">Thanh toán chuyển khoản</span><h2 id="payTitle">Đơn <span class="num" id="payCode"></span></h2></div>
+      <button class="icon-btn" type="button" data-pay-close aria-label="Đóng">✕</button>
+    </header>
+    <div class="pay-body">
+      <div class="pay-qr" id="payQr"></div>
+      <p class="pay-hint">Mở app ngân hàng, chọn Quét mã QR. Số tiền và nội dung đã điền sẵn.</p>
+      <dl class="facts pay-facts">
+        <dt>Số tiền</dt><dd><span class="num" id="payAmount"></span> <button type="button" class="linkish" data-copy="amount">Chép</button></dd>
+        <dt>Nội dung</dt><dd><b class="num" id="payContent"></b> <button type="button" class="linkish" data-copy="payContent">Chép</button></dd>
+        <dt>Ngân hàng</dt><dd id="payBank"></dd>
+        <dt>Số tài khoản</dt><dd><span class="num" id="payAccount"></span> <button type="button" class="linkish" data-copy="payAccount">Chép</button></dd>
+        <dt>Chủ tài khoản</dt><dd id="payName"></dd>
+      </dl>
+      <ul class="pay-items" id="payItems"></ul>
+      <p class="pay-note">Chuyển đúng số tiền và giữ nguyên nội dung là mã đơn. Khi Bili Acoustic xác nhận đã nhận tiền, sản phẩm sẽ hiện trong <b>Tài khoản của tôi</b>, mục Sản phẩm của bạn. Đơn này cũng nằm ở đó nếu bạn cần mở lại mã QR.</p>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn pay-done" type="button">Tôi đã chuyển khoản</button>
+      <button class="linkish pay-cancel" type="button" id="payCancel">Huỷ đơn này</button>
+    </div>
+  </section>
+</div>
 
 <button class="fab" id="fab" aria-label="Cần tư vấn trực tiếp?" aria-expanded="false">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>
@@ -255,6 +282,7 @@
       <button type="button" role="tab" id="tab-login" aria-controls="loginForm" aria-selected="true" data-auth-view="login">Đăng nhập</button>
       <button type="button" role="tab" id="tab-signup" aria-controls="signupForm" aria-selected="false" data-auth-view="signup" tabindex="-1">Tạo tài khoản</button>
     </div>
+    <p class="auth-why" id="authWhy" hidden></p>
 
     <form class="contact auth-form" id="loginForm" role="tabpanel" aria-labelledby="tab-login" novalidate>
       <div class="field">
@@ -311,6 +339,10 @@
         <dt>Email</dt><dd id="acEmail"></dd>
         <dt>Tham gia</dt><dd class="num" id="acSince"></dd>
       </dl>
+      <section class="owned" id="acOrdersBox" aria-labelledby="acOrdersTitle" hidden>
+        <h3 class="caps" id="acOrdersTitle">Đơn chờ thanh toán</h3>
+        <ul class="owned-list" id="acOrders"></ul>
+      </section>
       <section class="owned" aria-labelledby="acOwnedTitle">
         <h3 class="caps" id="acOwnedTitle">Sản phẩm của bạn</h3>
         <ul class="owned-list" id="acOwned"></ul>

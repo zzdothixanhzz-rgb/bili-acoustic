@@ -7,6 +7,7 @@
 import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL, PREVIEW_PAGES } from "./data.js";
 import { initContactForm } from "./contact.js";
 import { initAccount } from "./account.js";
+import { initCheckout } from "./checkout.js";
 
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const $ = s => document.querySelector(s);
@@ -135,7 +136,17 @@ document.addEventListener("click", e => {
 });
 function openCart(o){ $("#drawer").hidden=!o; $("#scrim").hidden=!o; if(o) $("#closeCart").focus(); }
 $("#cartBtn").onclick=()=>openCart(true); $("#closeCart").onclick=()=>openCart(false); $("#scrim").onclick=()=>openCart(false);
-$("#checkout").onclick=()=>{ $("#checkoutNote").hidden=false; };
+$("#checkout").onclick=()=>{
+  const note = $("#checkoutNote"); note.hidden = true;
+  checkout.start(cart.slice(), {
+    onCreated: () => { cart.length = 0; renderCart(); openCart(false); },
+    onError: (msg, data) => {
+      // Món đã có trong tài khoản thì bỏ khỏi giỏ cho khách đỡ phải tự bỏ.
+      if(data && Array.isArray(data.owned)){ for(const id of data.owned){ const i = cart.indexOf(id); if(i >= 0) cart.splice(i, 1); } renderCart(); }
+      note.textContent = msg; note.hidden = false;
+    },
+  });
+};
 document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); $("#chatbox").hidden=true; } });
 
 /* ---------- document reader ---------- */
@@ -194,5 +205,7 @@ function choose(cat, scroll=true){
 }
 renderChips(); renderDocs(); renderCart();
 initContactForm();
-initAccount({ toast });
+const account = initAccount({ toast });
+const checkout = initCheckout({ toast, account });
+account.setPayOpener(checkout.open);
 routeArticle();

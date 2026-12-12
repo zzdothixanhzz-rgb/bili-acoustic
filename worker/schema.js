@@ -12,6 +12,9 @@
 //   site_owners      — email của chủ trang. KHÔNG có API nào ghi vào bảng này; chủ trang tự
 //                      thêm trong D1 Console (xem docs/TAI_KHOAN_KHACH.md).
 //   admin_log        — nhật ký mọi thao tác của chủ trang (cấp, thu hồi, tạo link đặt lại).
+//   orders           — đơn khách tạo khi bấm Thanh toán (worker/orders.js). Mã đơn là nội dung
+//                      chuyển khoản. Không xoá dòng: huỷ thì ghi status 'cancelled'. Khi chủ trang
+//                      xác nhận đã nhận tiền, các sản phẩm trong đơn được ghi vào purchases.
 // =========================================================================
 
 let ready = false;
@@ -75,6 +78,20 @@ export async function ensureSchema(db) {
       user_id INTEGER,
       detail TEXT NOT NULL DEFAULT ''
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      items TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL,
+      closed_at INTEGER,
+      closed_by TEXT,
+      note TEXT NOT NULL DEFAULT ''
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at)`),
   ]);
   ready = true;
 }

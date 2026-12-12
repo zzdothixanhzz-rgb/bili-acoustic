@@ -10,6 +10,9 @@
 //   GET  /api/admin/bundles          → bộ tài liệu (.zip) đang có trong kho riêng R2, theo sản phẩm
 //   POST /api/admin/bundle?item=<id> → thân là file .zip (tên file gốc ở header X-File-Name);
 //                                      tải lên hoặc thay bộ tài liệu của sản phẩm đó (worker/files.js)
+//   GET  /api/admin/orders?status=&q= → đơn hàng (mặc định đơn chờ thanh toán), worker/orders.js
+//   POST /api/admin/order-paid       → { code, note } đã nhận tiền: cấp mọi sản phẩm trong đơn
+//   POST /api/admin/order-cancel     → { code, reason } huỷ đơn
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -24,6 +27,7 @@ import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
 import { ITEMS, METHODS } from "./catalog.js";
 import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
+import { adminOrders, markPaid, adminCancel } from "./orders.js";
 
 const MAX_BODY = 4 * 1024;
 const OWNER_FRESH_MS = 12 * 3600 * 1000;
@@ -49,7 +53,7 @@ const MSG = {
   notZip: "File này không phải file .zip. Vui lòng chọn đúng file .zip.",
 };
 
-const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST" };
+const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", orders: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST", "order-paid": "POST", "order-cancel": "POST" };
 
 export async function handleAdmin(request, env, url) {
   const route = url.pathname.slice("/api/admin/".length);
@@ -71,6 +75,7 @@ export async function handleAdmin(request, env, url) {
   if (route === "customers") return customers(env, url);
   if (route === "customer") return customer(env, url);
   if (route === "bundles") return bundles(env);
+  if (route === "orders") return adminOrders(env, url);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
@@ -84,6 +89,8 @@ export async function handleAdmin(request, env, url) {
 
   if (route === "grant") return grant(env, owner, body);
   if (route === "revoke") return revoke(env, owner, body);
+  if (route === "order-paid") return markPaid(env, owner, body, log);
+  if (route === "order-cancel") return adminCancel(env, owner, body, log);
   return resetLink(env, owner, body, url);
 }
 
