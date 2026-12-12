@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id);
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const vnDate = ms => new Date(ms).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 const vnTime = ms => new Date(ms).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
-const ACTIONS = { grant: "Cấp", revoke: "Thu hồi", reset_link: "Tạo link đặt lại mật khẩu", reset_used: "Khách đã đặt mật khẩu mới" };
+const ACTIONS = { grant: "Cấp", revoke: "Thu hồi", reset_link: "Tạo link đặt lại mật khẩu", reset_used: "Khách đã đặt mật khẩu mới", bundle_upload: "Tải lên bộ tài liệu" };
+const mb = b => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`;
 
 let catalog = [], methods = {}, current = null, searchTimer;
 
@@ -54,12 +55,12 @@ async function start(){
   }
   catalog = me.data.items; methods = me.data.methods;
   $("who").textContent = me.data.owner.email; $("who").hidden = false; $("logout").hidden = false;
-  $("app").hidden = false;
-  loadPeople();
+  $("app").hidden = false; $("files").hidden = false;
+  loadPeople(); loadFiles();
 }
 
 function showGate(note){
-  $("loading").hidden = true; $("app").hidden = true; $("gate").hidden = false;
+  $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("gate").hidden = false;
   $("gateNote").textContent = note || "Trang này chỉ dành cho chủ trang Bili Acoustic.";
   $("g-email").focus();
 }
@@ -85,7 +86,7 @@ document.addEventListener("click", e => {
 });
 $("logout").addEventListener("click", async () => {
   await api("/api/auth/logout", {}).catch(() => {});
-  $("who").hidden = true; $("logout").hidden = true; current = null;
+  $("who").hidden = true; $("logout").hidden = true; $("files").hidden = true; current = null;
   showGate("Bạn đã đăng xuất.");
 });
 
@@ -218,6 +219,56 @@ async function makeResetLink(userId){
       } }, "Chép link")),
     h("p.adm-note", { text: `Link hết hạn lúc ${vnTime(data.expiresAt)}. Chỉ gửi cho đúng khách này.` }));
   input.focus(); input.select();
+}
+
+/* ---------- bộ tài liệu tải về (kho riêng R2) ---------- */
+let maxBytes = 95 * 1024 * 1024;
+async function loadFiles(){
+  const box = $("filesBody");
+  let res;
+  try{ res = await api("/api/admin/bundles"); }catch{ return; }
+  const { ok, data } = res;
+  if(!ok){ box.replaceChildren(h("p.adm-msg", { text: data.error || "Chưa tải được danh sách file." })); return; }
+  if(!data.enabled){ box.replaceChildren(h("p.adm-msg", { text: "Kho riêng R2 chưa được gắn vào trang này, nên chưa tải file lên được." })); return; }
+  maxBytes = data.maxBytes || maxBytes;
+  const rows = data.items.map(it => {
+    const st = h("span.st", { role: "status" });
+    const input = h("input", { type: "file", accept: ".zip,application/zip", hidden: true, "aria-label": `Chọn file .zip cho ${it.title}` });
+    const btn = h("button.btn.sm.line", { type: "button", onclick: () => input.click() }, it.file ? "Thay file" : "Tải lên");
+    input.addEventListener("change", () => { const f = input.files[0]; input.value = ""; if(f) upload(it, f, btn, st); });
+    return h("tr", null,
+      h("td", null, h("b", { text: it.title }), h("small", { text: `${it.kind === "course" ? "Khoá học" : "Tài liệu"} · ${it.id}` })),
+      h("td.f", null, it.file
+        ? [h("b", { text: it.file.name }), h("br"), `${mb(it.file.size)} · tải lên ${vnTime(it.file.uploadedAt)}`]
+        : h("span.none", { text: "Chưa có file" })),
+      h("td.act", null, btn, input, st));
+  });
+  box.replaceChildren(h("div.adm-table", null, h("table", null,
+    h("thead", null, h("tr", null, ["Sản phẩm", "File khách tải về", ""].map(t => h("th", { text: t })))),
+    h("tbody", null, rows))));
+}
+
+function upload(it, file, btn, st){
+  const say = (t, k) => { st.textContent = t; st.className = "st" + (k ? " " + k : ""); };
+  if(!/\.zip$/i.test(file.name)) return say("Chỉ nhận file .zip.", "err");
+  if(file.size > maxBytes) return say(`File ${mb(file.size)}, quá giới hạn ${mb(maxBytes)}.`, "err");
+  if(it.file && !confirm(`Thay file "${it.file.name}" của "${it.title}" bằng "${file.name}"?\nKhách đang có sản phẩm này sẽ tải về file mới.`)) return;
+  btn.disabled = true; say("Đang tải lên… 0%");
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", `/api/admin/bundle?item=${encodeURIComponent(it.id)}`);
+  xhr.setRequestHeader("Content-Type", "application/zip");
+  xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+  xhr.responseType = "json";
+  xhr.upload.onprogress = e => { if(e.lengthComputable) say(`Đang tải lên… ${Math.round(e.loaded / e.total * 100)}%`); };
+  xhr.onload = () => {
+    btn.disabled = false;
+    const j = xhr.response || {};
+    if(xhr.status === 401 && j.reauth){ showGate(j.error); return; }
+    if(xhr.status < 200 || xhr.status >= 300 || j.ok === false){ say(j.error || "Chưa tải lên được. Vui lòng thử lại.", "err"); return; }
+    toast(`Đã lưu bộ tài liệu cho "${it.title}".`); loadFiles();
+  };
+  xhr.onerror = () => { btn.disabled = false; say("Không kết nối được. Vui lòng thử lại.", "err"); };
+  xhr.send(file);
 }
 
 start();

@@ -3,6 +3,7 @@
 Website tĩnh (HTML/CSS/JS thuần + Vite 6, Node 22), deploy lên **Cloudflare Workers (static assets)** qua GitHub (Workers Builds). Cấu hình nằm trong `wrangler.jsonc`.
 Có Worker `worker/index.js` chỉ chạy cho `/api/*` (form Liên hệ / Đặt lịch khảo sát: Turnstile + Resend; tài khoản khách `/api/auth/*` trong `worker/auth.js`, lưu ở D1 binding `DB`). Mọi đường dẫn khác phục vụ thẳng từ `dist/`.
 Tài khoản khách chỉ để đăng nhập và xem sản phẩm đã mua (bảng `purchases`); không có quyền quản trị hay API sửa nội dung. Trang `/quan-ly/` + `/api/admin/*` (`worker/admin.js`) chỉ cho email trong bảng `site_owners`, bảng này chỉ chủ dự án tự ghi trong D1 Console; không thêm API nào ghi vào nó. Cấu trúc CSDL: `worker/schema.js` (chỉ thêm bảng, không sửa dòng cũ). Không xoá tài khoản khách: xem `docs/TAI_KHOAN_KHACH.md`.
+Bộ tài liệu .zip cho khách đã mua: kho R2 riêng `bili-acoustic-files` (binding `FILES`, `worker/files.js`), không mở công khai; khách tải qua `/api/auth/download` (kiểm phiên + `purchases` mỗi lần), chủ trang tải lên ở `/quan-ly/`. Không đặt file bán vào `public/`.
 Secret: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `CONTACT_TO_EMAIL`, `TURNSTILE_SITE_KEY` — chỉ nhập trên Cloudflare (chủ dự án tự làm, xem `docs/FORM_LIEN_HE.md`).
 Production: https://bili-acoustic.zzdothixanhzz.workers.dev · Repo: https://github.com/zzdothixanhzz-rgb/bili-acoustic Hướng dẫn đầy đủ: `CLAUDE_DEPLOYMENT_GUIDE.md`.
 

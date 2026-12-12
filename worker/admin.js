@@ -7,6 +7,9 @@
 //   POST /api/admin/grant            → { userId, itemId, method, amount, note } cấp / cấp lại sản phẩm
 //   POST /api/admin/revoke           → { purchaseId, reason } thu hồi (giữ dòng làm lịch sử)
 //   POST /api/admin/reset-link       → { userId } tạo link đặt lại mật khẩu dùng một lần, 24 giờ
+//   GET  /api/admin/bundles          → bộ tài liệu (.zip) đang có trong kho riêng R2, theo sản phẩm
+//   POST /api/admin/bundle?item=<id> → thân là file .zip (tên file gốc ở header X-File-Name);
+//                                      tải lên hoặc thay bộ tài liệu của sản phẩm đó (worker/files.js)
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -20,6 +23,7 @@ import { isAllowedOrigin, readLimited, json } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
 import { ITEMS, METHODS } from "./catalog.js";
+import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
 
 const MAX_BODY = 4 * 1024;
 const OWNER_FRESH_MS = 12 * 3600 * 1000;
@@ -39,9 +43,13 @@ const MSG = {
   badNote: "Ghi chú tối đa 200 ký tự, không có ký tự lạ.",
   has: "Khách đang có sản phẩm này rồi.",
   noPurchase: "Không tìm thấy dòng sản phẩm này, hoặc đã thu hồi.",
+  noBucket: "Kho riêng R2 chưa được gắn vào trang. Xem docs/TAI_KHOAN_KHACH.md, mục Bộ tài liệu tải về.",
+  bigFile: "File lớn hơn 95 MB. Cloudflare chỉ nhận tối đa 100 MB mỗi lần tải lên.",
+  emptyFile: "File trống hoặc chưa chọn file.",
+  notZip: "File này không phải file .zip. Vui lòng chọn đúng file .zip.",
 };
 
-const ROUTES = { me: "GET", customers: "GET", customer: "GET", grant: "POST", revoke: "POST", "reset-link": "POST" };
+const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST" };
 
 export async function handleAdmin(request, env, url) {
   const route = url.pathname.slice("/api/admin/".length);
@@ -62,8 +70,10 @@ export async function handleAdmin(request, env, url) {
   });
   if (route === "customers") return customers(env, url);
   if (route === "customer") return customer(env, url);
+  if (route === "bundles") return bundles(env);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
+  if (route === "bundle") return uploadBundle(request, env, owner, url);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
   const raw = await readLimited(request, MAX_BODY);
@@ -184,6 +194,50 @@ async function resetLink(env, owner, body, url) {
   await log(env, owner, "reset_link", userId, `hết hạn sau ${RESET_HOURS} giờ`, now);
   // Mã nằm sau dấu #, trình duyệt không gửi phần này lên máy chủ hay ghi vào nhật ký truy cập.
   return json({ ok: true, link: `${url.origin}/#dat-lai-mat-khau=${token}`, expiresAt: expires });
+}
+
+/* ---------- bộ tài liệu tải về (kho riêng R2) ---------- */
+
+async function bundles(env) {
+  const files = await listBundles(env);
+  return json({
+    ok: true,
+    enabled: Boolean(env.FILES),
+    maxBytes: MAX_BUNDLE_BYTES,
+    items: [...ITEMS.values()].map(i => ({ id: i.id, kind: i.kind, title: i.title, file: files.get(i.id) || null })),
+  });
+}
+
+async function uploadBundle(request, env, owner, url) {
+  if (!env.FILES) return json({ ok: false, error: MSG.noBucket }, 503);
+  const item = ITEMS.get(url.searchParams.get("item") || "");
+  if (!item) return json({ ok: false, error: MSG.noItem }, 400);
+  const size = Number(request.headers.get("Content-Length"));
+  if (!request.body || !Number.isFinite(size) || size <= 0) return json({ ok: false, error: MSG.emptyFile }, 400);
+  if (size > MAX_BUNDLE_BYTES) return json({ ok: false, error: MSG.bigFile }, 413);
+
+  const name = safeZipName(request.headers.get("X-File-Name"), `Bili_${item.id}.zip`);
+  const now = Date.now();
+  // Ghi vào khoá tạm trước, kiểm đúng là file zip rồi mới thay file đang bán, để file cũ không mất nếu tải lên lỗi.
+  const tmp = `uploads/${item.id}-${now}.zip`;
+  await env.FILES.put(tmp, request.body, {
+    httpMetadata: { contentType: "application/zip" },
+    customMetadata: { name, uploadedBy: owner.email, uploadedAt: String(now) },
+  });
+  try {
+    const head = await env.FILES.get(tmp, { range: { offset: 0, length: 4 } });
+    const sig = head ? new Uint8Array(await head.arrayBuffer()) : new Uint8Array();
+    if (!(sig[0] === 0x50 && sig[1] === 0x4b && sig[2] === 0x03 && sig[3] === 0x04)) return json({ ok: false, error: MSG.notZip }, 400);
+    const obj = await env.FILES.get(tmp);
+    await env.FILES.put(bundleKey(item.id), obj.body, {
+      httpMetadata: { contentType: "application/zip" },
+      customMetadata: { name, uploadedBy: owner.email, uploadedAt: String(now) },
+    });
+  } finally {
+    await env.FILES.delete(tmp);
+  }
+  await log(env, owner, "bundle_upload", null, `${item.id} · ${item.title} · ${name} · ${size} byte`, now);
+  return json({ ok: true, file: { name, size, uploadedAt: now } }, 201);
 }
 
 /* ---------- tiện ích ---------- */

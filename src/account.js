@@ -214,7 +214,16 @@ export function initAccount({ toast }){
         const li = document.createElement("li");
         const t = document.createElement("span"); t.className = "t"; t.textContent = it.title;
         const m = document.createElement("span"); m.className = "m num"; m.textContent = `${it.kind === "course" ? "Khoá học" : "Tài liệu"} · ${vnDate(it.grantedAt)}`;
-        li.append(t, m); list.append(li);
+        li.append(t, m);
+        if(it.file){
+          // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
+          const a = document.createElement("a");
+          a.className = "dl"; a.href = `/api/auth/download?item=${encodeURIComponent(it.itemId)}`; a.rel = "nofollow";
+          a.textContent = `Tải bộ tài liệu (.zip, ${mb(it.file.size)})`;
+          a.setAttribute("aria-label", `Tải bộ tài liệu ${it.title}, file zip ${mb(it.file.size)}`);
+          li.append(a);
+        }
+        list.append(li);
       }
     }catch{
       list.innerHTML = `<li class="muted">Chưa tải được danh sách. Vui lòng thử lại sau.</li>`;
@@ -252,6 +261,10 @@ export function initAccount({ toast }){
   }));
 
   refresh().then(readResetLink);
+}
+
+function mb(bytes){
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`;
 }
 
 function vnDate(ms){

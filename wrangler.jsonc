@@ -19,9 +19,13 @@
     "run_worker_first": ["/api/*"]
   },
   "previews": {
-    // Bản xem trước (nhánh không phải main) dùng chung CSDL tài khoản khách
-    "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users", "database_id": "3992609a-694b-401e-871b-02fdd76f91fb" }]
+    // Bản xem trước (nhánh không phải main) dùng chung CSDL tài khoản khách và kho R2
+    "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users", "database_id": "3992609a-694b-401e-871b-02fdd76f91fb" }],
+    "r2_buckets": [{ "binding": "FILES", "bucket_name": "bili-acoustic-files" }]
   },
   // Tài khoản khách (worker/auth.js). CSDL D1 do chủ dự án tạo trong Cloudflare; bảng tự tạo ở lần gọi API đầu tiên.
-  "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users", "database_id": "3992609a-694b-401e-871b-02fdd76f91fb" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users", "database_id": "3992609a-694b-401e-871b-02fdd76f91fb" }],
+  // Bộ tài liệu .zip cho khách đã mua (worker/files.js). Kho R2 riêng, KHÔNG bật truy cập công khai;
+  // khách chỉ tải qua /api/auth/download. Chủ dự án tạo bucket này trong Cloudflare → R2.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "bili-acoustic-files" }]
 }

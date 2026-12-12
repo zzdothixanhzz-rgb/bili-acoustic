@@ -7,6 +7,8 @@
 //   POST /api/auth/logout
 //   GET  /api/auth/purchases → { items: [{itemId, kind, title, grantedAt}] } sản phẩm khách đang có
 //   POST /api/auth/reset     → { token, password } đặt mật khẩu mới bằng link chủ trang gửi
+//   GET  /api/auth/download?item=<id> → tải bộ tài liệu (.zip) của sản phẩm khách đang có
+//        (kho riêng R2, xem worker/files.js). Kiểm phiên và quyền ở MỖI lần tải.
 //
 // Tài khoản khách CHỈ để khách đăng nhập. Không có quyền quản trị, không có API nào
 // cho phép sửa nội dung trang. Nội dung trang chỉ thay đổi qua GitHub của chủ dự án.
@@ -22,6 +24,7 @@
 
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { ensureSchema } from "./schema.js";
+import { listBundles, bundleKey, attachment } from "./files.js";
 
 const MAX_BODY = 4 * 1024;
 const COOKIE = "__Host-bili_sid";
@@ -59,6 +62,9 @@ const MSG = {
   resetBad: "Link đặt lại mật khẩu không đúng hoặc đã hết hạn. Bạn hãy liên hệ Bili Acoustic để nhận link mới.",
   slowReset: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút.",
   signIn: "Bạn cần đăng nhập.",
+  dlSignIn: "Bạn cần đăng nhập để tải tài liệu. Hãy mở trang Bili Acoustic, đăng nhập rồi bấm tải lại trong Tài khoản của tôi.",
+  dlNotOwned: "Tài khoản này chưa có sản phẩm này, nên chưa tải được. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.",
+  dlMissing: "Bộ tài liệu này đang được cập nhật. Bạn vui lòng thử lại sau hoặc liên hệ Bili Acoustic.",
 };
 
 const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -66,7 +72,7 @@ const CTRL = /[\u0000-\u001f\u007f]/;
 
 export async function handleAuth(request, env, url) {
   const route = url.pathname.slice("/api/auth/".length);
-  const routes = { me: "GET", purchases: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST" };
+  const routes = { me: "GET", purchases: "GET", download: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST" };
   if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
   if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
@@ -79,6 +85,7 @@ export async function handleAuth(request, env, url) {
 
   if (route === "me") return me(request, env);
   if (route === "purchases") return purchases(request, env);
+  if (route === "download") return download(request, env, url);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "logout") return logout(request, env, url);
@@ -186,7 +193,41 @@ async function purchases(request, env) {
     `SELECT item_id, item_kind, title, granted_at FROM purchases
      WHERE user_id = ? AND revoked_at IS NULL ORDER BY granted_at DESC`
   ).bind(s.userId).all();
-  return json({ ok: true, items: results.map(r => ({ itemId: r.item_id, kind: r.item_kind, title: r.title, grantedAt: r.granted_at })) });
+  const files = await listBundles(env);
+  return json({ ok: true, items: results.map(r => {
+    const f = files.get(r.item_id);
+    return { itemId: r.item_id, kind: r.item_kind, title: r.title, grantedAt: r.granted_at, file: f ? { name: f.name, size: f.size } : null };
+  }) });
+}
+
+// Khách tải bộ tài liệu. Không có link cố định hay link ký sẵn: mỗi lần tải đều kiểm cookie phiên
+// và kiểm sản phẩm còn hiệu lực, nên thu hồi là khách không tải được nữa ngay lập tức.
+// Mở bằng link thường (cookie SameSite=Lax đi kèm), nên lỗi trả về chữ để khách đọc được.
+async function download(request, env, url) {
+  const id = url.searchParams.get("item") || "";
+  if (!/^[a-z]\d{1,3}$/.test(id) || !env.FILES) return text(MSG.dlMissing, 404);
+  const s = await sessionInfo(request, env);
+  if (!s) return text(MSG.dlSignIn, 401);
+  const own = await env.DB.prepare("SELECT 1 FROM purchases WHERE user_id = ? AND item_id = ? AND revoked_at IS NULL")
+    .bind(s.userId, id).first();
+  if (!own) return text(MSG.dlNotOwned, 403);
+  const obj = request.method === "HEAD" ? await env.FILES.head(bundleKey(id)) : await env.FILES.get(bundleKey(id));
+  if (!obj) return text(MSG.dlMissing, 404);
+  const name = (obj.customMetadata && obj.customMetadata.name) || `${id}.zip`;
+  return new Response(request.method === "HEAD" ? null : obj.body, {
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Length": String(obj.size),
+      "Content-Disposition": attachment(name),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
+function text(msg, status) {
+  return new Response(msg, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 
 // Khách đặt mật khẩu mới bằng link dùng một lần do chủ trang tạo ở trang quản lý.

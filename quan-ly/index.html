@@ -62,6 +62,13 @@
       <p class="adm-msg">Chọn một khách ở danh sách để xem và cấp sản phẩm.</p>
     </section>
   </div>
+
+  <!-- Bộ tài liệu .zip trong kho riêng R2: chỉ khách đang có sản phẩm mới tải được -->
+  <section class="adm-files" id="files" aria-labelledby="filesTitle" hidden>
+    <h2 id="filesTitle">Bộ tài liệu tải về</h2>
+    <p class="adm-note">Mỗi sản phẩm có một file .zip, cất trong kho riêng R2 của bạn trên Cloudflare. Chỉ khách đang có sản phẩm đó mới thấy nút tải trong <b>Sản phẩm của bạn</b>; người khác mở link tải cũng bị từ chối. Tải file mới lên sẽ thay file cũ.</p>
+    <div id="filesBody"><p class="adm-msg">Đang tải…</p></div>
+  </section>
 </main>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>

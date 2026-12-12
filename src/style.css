@@ -346,3 +346,6 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .owned-list .t{color:var(--ivory); font-size:14.5px; line-height:1.45}
 .owned-list .m{color:var(--ash); font-size:12px; letter-spacing:.04em}
 .owned-list .muted{color:var(--stone); font-size:13.5px}
+.owned-list .dl{justify-self:start; margin-top:6px; color:var(--champagne); font-size:13px; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--rule-gold)}
+.owned-list .dl:hover{color:var(--ivory)}
+.owned-list .dl:focus-visible{outline:1px solid var(--champagne); outline-offset:3px}

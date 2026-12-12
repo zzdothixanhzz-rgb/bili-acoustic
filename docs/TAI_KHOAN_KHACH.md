@@ -36,6 +36,24 @@ Khách thấy sản phẩm trong **Tài khoản của tôi** → **Sản phẩm 
 - **Cấp lại**: bấm ở dòng đã thu hồi, hoặc cấp lại cho tài khoản mới nếu khách mất email cũ.
 - Mọi thao tác ghi vào nhật ký của từng khách (ai làm, lúc nào).
 
+## Bộ tài liệu tải về (file .zip cho khách đã mua)
+File .zip của từng tài liệu nằm trong kho riêng R2 `bili-acoustic-files` trên Cloudflare của chủ trang
+(bản xem trước và trang chính dùng chung kho này). Kho **không** bật truy cập công khai.
+
+- Khách đang có sản phẩm thấy dòng **Tải bộ tài liệu (.zip)** trong **Tài khoản của tôi** → **Sản phẩm của bạn**.
+- Mỗi lần bấm tải, máy chủ kiểm khách đã đăng nhập và đang có sản phẩm đó. Người chưa mua, chưa đăng
+  nhập, hay khách đã bị thu hồi mở link tải đều bị từ chối. Không có link cố định nào để chia sẻ.
+- Chủ trang tải file lên ở cuối trang `/quan-ly/`, mục **Bộ tài liệu tải về**: bấm **Tải lên** (hoặc
+  **Thay file**) ở dòng sản phẩm, chọn file .zip. Tối đa 95 MB mỗi file. Tải file mới thì thay file cũ.
+- Sản phẩm chưa có file thì khách không thấy nút tải.
+
+### Tạo kho R2 (làm một lần)
+1. Cloudflare → **Storage & databases** → **R2** → **Overview**. Nếu R2 chưa bật, làm theo bước đăng ký
+   gói R2 (miễn phí trong mức dùng hằng tháng, Cloudflare có thể yêu cầu thêm thẻ).
+2. **Create bucket**, tên đúng `bili-acoustic-files`, các mục khác để mặc định. Không bật Public access.
+
+Tên kho khai trong `wrangler.jsonc` (binding `FILES`). Thiếu kho này thì Cloudflare không deploy được.
+
 ## Xem được mật khẩu của khách không?
 Không. Trang chỉ lưu bản băm (PBKDF2-SHA256), không lưu mật khẩu gốc, nên không ai đọc lại được,
 kể cả chủ trang.

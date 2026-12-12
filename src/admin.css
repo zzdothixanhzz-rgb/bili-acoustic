@@ -51,3 +51,14 @@
 .adm-log li{display:grid; grid-template-columns:130px minmax(0,1fr); gap:12px}
 .adm-log li span:first-child{color:var(--ash)}
 @media (max-width: 560px){ .adm-log li{grid-template-columns:minmax(0,1fr); gap:0} .adm-card{padding:16px} }
+
+.adm-files{display:grid; gap:12px; margin-top:48px; padding-top:32px; border-top:1px solid var(--rule)}
+.adm-files h2{font-size:28px; font-weight:500}
+.adm-files .adm-note b{color:var(--ivory); font-weight:500}
+.adm-files td.f{color:var(--stone); overflow-wrap:anywhere}
+.adm-files td.f b{color:var(--ivory)}
+.adm-files td.f .none{color:var(--ash)}
+.adm-files td.act{white-space:nowrap}
+.adm-files .st{display:block; margin-top:4px; font-size:12px; color:var(--ash)}
+.adm-files .st.err{color:#e58e7a}
+.adm-files .st.ok{color:var(--champagne)}
