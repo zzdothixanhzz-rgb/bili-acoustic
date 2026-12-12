@@ -2,6 +2,7 @@
 // Bili Acoustic — tài khoản khách: hộp Đăng nhập / Tạo tài khoản / Tài khoản của tôi.
 // Gọi /api/auth/* trên Worker (worker/auth.js). Phiên lưu trong cookie HttpOnly,
 // trang không đọc được token; chỉ hỏi /api/auth/me để biết đã đăng nhập chưa.
+// Link đặt lại mật khẩu do chủ trang gửi có dạng /#dat-lai-mat-khau=<mã>; mở link là hiện ô đặt mật khẩu mới.
 // =========================================================================
 
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -9,7 +10,9 @@ const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?ren
 export function initAccount({ toast }){
   const $ = id => document.getElementById(id);
   const box = $("auth"), title = $("authTitle"), tabs = $("authTabs");
-  const loginForm = $("loginForm"), signupForm = $("signupForm"), accountView = $("accountView");
+  const loginForm = $("loginForm"), signupForm = $("signupForm"), accountView = $("accountView"), resetForm = $("resetForm");
+  const RESET_HASH = "#dat-lai-mat-khau=";
+  let resetToken = "";
   const loginBtn = $("loginBtn"), acctBtn = $("acctBtn");
   let user = null, enabled = true, siteKey = null, view = "login", lastFocus = null;
   let widgetId = null, captchaToken = "", busy = false;
@@ -47,11 +50,12 @@ export function initAccount({ toast }){
   function show(v){
     view = v;
     const signedIn = v === "account";
-    tabs.hidden = signedIn;
+    tabs.hidden = signedIn || v === "reset";
     loginForm.hidden = v !== "login";
     signupForm.hidden = v !== "signup";
+    resetForm.hidden = v !== "reset";
     accountView.hidden = !signedIn;
-    title.textContent = v === "login" ? "Đăng nhập" : v === "signup" ? "Tạo tài khoản" : "Tài khoản của tôi";
+    title.textContent = v === "login" ? "Đăng nhập" : v === "signup" ? "Tạo tài khoản" : v === "reset" ? "Đặt lại mật khẩu" : "Tài khoản của tôi";
     tabs.querySelectorAll("[role=tab]").forEach(t => {
       const on = t.dataset.authView === v;
       t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
@@ -59,15 +63,16 @@ export function initAccount({ toast }){
     if(signedIn){
       $("acName").textContent = user.name;
       $("acEmail").textContent = user.email;
-      $("acSince").textContent = new Date(user.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      $("acSince").textContent = vnDate(user.createdAt);
+      loadOwned();
     }
     if(v === "signup") prepareCaptcha();
   }
 
-  function open(){
+  function open(v){
     lastFocus = document.activeElement;
-    [loginForm, signupForm, accountView].forEach(s => say(s, ""));
-    show(user ? "account" : "login");
+    [loginForm, signupForm, accountView, resetForm].forEach(s => say(s, ""));
+    show(v || (user ? "account" : "login"));
     box.hidden = false; document.body.style.overflow = "hidden";
     if(!enabled) say(loginForm, "Chức năng tài khoản đang được thiết lập. Bạn vui lòng quay lại sau.", "err");
     focusFirst();
@@ -78,13 +83,13 @@ export function initAccount({ toast }){
     lastFocus && lastFocus.focus && lastFocus.focus();
   }
   function focusFirst(){
-    const scope = view === "login" ? loginForm : view === "signup" ? signupForm : accountView;
+    const scope = view === "login" ? loginForm : view === "signup" ? signupForm : view === "reset" ? resetForm : accountView;
     const el = scope.querySelector("input:not([tabindex='-1']), button");
     el && el.focus();
   }
 
-  loginBtn.addEventListener("click", open);
-  acctBtn.addEventListener("click", open);
+  loginBtn.addEventListener("click", () => open());
+  acctBtn.addEventListener("click", () => open());
   box.addEventListener("click", e => {
     if(e.target.closest("[data-auth-close]")) close();
     const v = e.target.closest("[data-auth-view]");
@@ -162,7 +167,7 @@ export function initAccount({ toast }){
   }
 
   function invalid(form, input, text){ input.setAttribute("aria-invalid", "true"); input.focus(); say(form, text, "err"); }
-  [loginForm, signupForm].forEach(f => f.addEventListener("input", e => e.target.removeAttribute("aria-invalid")));
+  [loginForm, signupForm, resetForm].forEach(f => f.addEventListener("input", e => e.target.removeAttribute("aria-invalid")));
 
   loginForm.addEventListener("submit", e => {
     e.preventDefault();
@@ -195,11 +200,60 @@ export function initAccount({ toast }){
     });
   });
 
+  /* ---------- sản phẩm đã mua (chỉ xem) ---------- */
+  async function loadOwned(){
+    const list = $("acOwned");
+    list.innerHTML = `<li class="muted">Đang tải…</li>`;
+    try{
+      const r = await fetch("/api/auth/purchases", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+      const j = await r.json();
+      if(!r.ok || !j.ok) throw new Error(String(r.status));
+      list.innerHTML = "";
+      if(!j.items.length){ list.innerHTML = `<li class="muted">Chưa có sản phẩm nào. Sau khi bạn thanh toán, Bili Acoustic sẽ ghi sản phẩm vào đây.</li>`; return; }
+      for(const it of j.items){
+        const li = document.createElement("li");
+        const t = document.createElement("span"); t.className = "t"; t.textContent = it.title;
+        const m = document.createElement("span"); m.className = "m num"; m.textContent = `${it.kind === "course" ? "Khoá học" : "Tài liệu"} · ${vnDate(it.grantedAt)}`;
+        li.append(t, m); list.append(li);
+      }
+    }catch{
+      list.innerHTML = `<li class="muted">Chưa tải được danh sách. Vui lòng thử lại sau.</li>`;
+    }
+  }
+
+  /* ---------- đặt lại mật khẩu bằng link chủ trang gửi ---------- */
+  function readResetLink(){
+    if(!location.hash.startsWith(RESET_HASH)) return;
+    resetToken = location.hash.slice(RESET_HASH.length);
+    // Bỏ mã khỏi thanh địa chỉ để không lộ khi khách chép link trang.
+    history.replaceState(null, "", location.pathname + location.search);
+    open("reset");
+  }
+  window.addEventListener("hashchange", readResetLink);
+
+  resetForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const pass = $("rs-pass"), pass2 = $("rs-pass2");
+    if([...pass.value].length < 8) return invalid(resetForm, pass, "Mật khẩu cần ít nhất 8 ký tự.");
+    if(pass.value !== pass2.value) return invalid(resetForm, pass2, "Hai mật khẩu chưa khớp nhau.");
+    run(resetForm, async () => {
+      say(resetForm, "Đang lưu…");
+      const { ok, data } = await post("/api/auth/reset", { token: resetToken, password: pass.value });
+      if(!ok){ say(resetForm, data.error || "Chưa lưu được. Vui lòng thử lại.", "err"); return; }
+      resetToken = ""; resetForm.reset();
+      signedIn(data.user, "Đã đổi mật khẩu. Bạn đã đăng nhập.");
+    });
+  });
+
   $("logoutBtn").addEventListener("click", () => run(accountView, async () => {
     const { ok, data } = await post("/api/auth/logout");
     if(!ok){ say(accountView, data.error || "Chưa đăng xuất được. Vui lòng thử lại.", "err"); return; }
     user = null; paintHeader(); close(); toast("Bạn đã đăng xuất.");
   }));
 
-  refresh();
+  refresh().then(readResetLink);
+}
+
+function vnDate(ms){
+  return new Date(ms).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 }

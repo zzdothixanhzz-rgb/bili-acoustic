@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản lý khách · Bili Acoustic</title>
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/admin.css">
+</head>
+<body class="adm">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Về trang chủ Bili Acoustic"><span class="seal">Bili</span><span class="brand-name"><b>BILI</b><small>ACOUSTIC</small></span></a>
+    <span class="caps adm-tag">Quản lý khách</span>
+    <div class="bar-right">
+      <span class="adm-who" id="who" hidden></span>
+      <button class="btn sm line" id="logout" type="button" hidden>Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap adm-main">
+  <p class="adm-msg" id="loading">Đang kiểm tra đăng nhập…</p>
+
+  <!-- Chưa đăng nhập, hoặc không phải tài khoản chủ trang -->
+  <section class="adm-gate" id="gate" hidden>
+    <h1>Đăng nhập chủ trang</h1>
+    <p class="adm-note" id="gateNote">Trang này chỉ dành cho chủ trang Bili Acoustic.</p>
+    <form class="contact auth-form" id="gateForm" novalidate>
+      <div class="field">
+        <label for="g-email">Email</label>
+        <input id="g-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="g-pass">Mật khẩu</label>
+        <div class="pw"><input id="g-pass" name="password" type="password" maxlength="128" autocomplete="current-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="g-pass">Hiện</button></div>
+      </div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Đăng nhập</button>
+    </form>
+  </section>
+
+  <!-- Chủ trang -->
+  <div class="adm-grid" id="app" hidden>
+    <section class="adm-list" aria-labelledby="listTitle">
+      <h2 id="listTitle">Khách hàng <span class="num adm-count" id="count"></span></h2>
+      <label class="search adm-search" for="q">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Tìm theo email hoặc tên" autocomplete="off">
+      </label>
+      <ul class="adm-people" id="people"></ul>
+    </section>
+
+    <section class="adm-detail" id="detail" aria-live="polite">
+      <p class="adm-msg">Chọn một khách ở danh sách để xem và cấp sản phẩm.</p>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+<script type="module" src="/src/admin.js"></script>
+</body>
+</html>

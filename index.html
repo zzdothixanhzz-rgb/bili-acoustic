@@ -268,7 +268,7 @@
       <p class="form-status" role="alert" aria-live="assertive"></p>
       <button class="btn" type="submit">Đăng nhập</button>
       <p class="auth-alt">Chưa có tài khoản? <button type="button" class="linkish" data-auth-view="signup">Tạo tài khoản</button></p>
-      <p class="auth-alt">Quên mật khẩu? Gọi hoặc nhắn Zalo 0328 225 886, bên mình sẽ hỗ trợ.</p>
+      <p class="auth-alt">Quên mật khẩu? Gọi hoặc nhắn Zalo 0328 225 886, bên mình sẽ gửi bạn link đặt lại mật khẩu. Sản phẩm bạn đã mua vẫn giữ nguyên.</p>
     </form>
 
     <form class="contact auth-form" id="signupForm" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
@@ -291,12 +291,30 @@
       <p class="auth-alt">Đã có tài khoản? <button type="button" class="linkish" data-auth-view="login">Đăng nhập</button></p>
     </form>
 
+    <form class="contact auth-form" id="resetForm" novalidate hidden>
+      <p class="auth-alt auth-lead">Đặt mật khẩu mới cho tài khoản của bạn. Sản phẩm bạn đã mua vẫn giữ nguyên.</p>
+      <div class="field">
+        <label for="rs-pass">Mật khẩu mới <span class="opt">(ít nhất 8 ký tự)</span></label>
+        <div class="pw"><input id="rs-pass" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="rs-pass">Hiện</button></div>
+      </div>
+      <div class="field">
+        <label for="rs-pass2">Nhập lại mật khẩu mới</label>
+        <div class="pw"><input id="rs-pass2" name="password2" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="rs-pass2">Hiện</button></div>
+      </div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Lưu mật khẩu mới</button>
+    </form>
+
     <div class="auth-account" id="accountView" hidden>
       <dl class="facts">
         <dt>Họ tên</dt><dd id="acName"></dd>
         <dt>Email</dt><dd id="acEmail"></dd>
         <dt>Tham gia</dt><dd class="num" id="acSince"></dd>
       </dl>
+      <section class="owned" aria-labelledby="acOwnedTitle">
+        <h3 class="caps" id="acOwnedTitle">Sản phẩm của bạn</h3>
+        <ul class="owned-list" id="acOwned"></ul>
+      </section>
       <p class="form-status" role="alert" aria-live="assertive"></p>
       <button class="btn line" type="button" id="logoutBtn">Đăng xuất</button>
     </div>

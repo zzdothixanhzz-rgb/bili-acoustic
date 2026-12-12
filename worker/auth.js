@@ -5,6 +5,8 @@
 //   POST /api/auth/signup   → { name, email, password, turnstileToken, website(honeypot) }
 //   POST /api/auth/login    → { email, password }
 //   POST /api/auth/logout
+//   GET  /api/auth/purchases → { items: [{itemId, kind, title, grantedAt}] } sản phẩm khách đang có
+//   POST /api/auth/reset     → { token, password } đặt mật khẩu mới bằng link chủ trang gửi
 //
 // Tài khoản khách CHỈ để khách đăng nhập. Không có quyền quản trị, không có API nào
 // cho phép sửa nội dung trang. Nội dung trang chỉ thay đổi qua GitHub của chủ dự án.
@@ -19,6 +21,7 @@
 // =========================================================================
 
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
+import { ensureSchema } from "./schema.js";
 
 const MAX_BODY = 4 * 1024;
 const COOKIE = "__Host-bili_sid";
@@ -32,6 +35,7 @@ const LIMITS = {
   loginIp: [30, 15 * 60],
   loginEmail: [8, 15 * 60],
   signupIp: [5, 60 * 60],
+  resetIp: [10, 15 * 60],
 };
 
 const MSG = {
@@ -52,6 +56,9 @@ const MSG = {
   slowLogin: "Bạn đã nhập sai nhiều lần. Vui lòng thử lại sau 15 phút.",
   slowSignup: "Đã tạo quá nhiều tài khoản từ mạng này. Vui lòng thử lại sau.",
   ctrl: "Dữ liệu chứa ký tự không hợp lệ.",
+  resetBad: "Link đặt lại mật khẩu không đúng hoặc đã hết hạn. Bạn hãy liên hệ Bili Acoustic để nhận link mới.",
+  slowReset: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút.",
+  signIn: "Bạn cần đăng nhập.",
 };
 
 const EMAIL_RE = /^[^\s@"<>(),;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -59,7 +66,7 @@ const CTRL = /[\u0000-\u001f\u007f]/;
 
 export async function handleAuth(request, env, url) {
   const route = url.pathname.slice("/api/auth/".length);
-  const routes = { me: "GET", signup: "POST", login: "POST", logout: "POST" };
+  const routes = { me: "GET", purchases: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST" };
   if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
   if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
@@ -71,6 +78,7 @@ export async function handleAuth(request, env, url) {
   await ensureSchema(env.DB);
 
   if (route === "me") return me(request, env);
+  if (route === "purchases") return purchases(request, env);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "logout") return logout(request, env, url);
@@ -87,37 +95,8 @@ export async function handleAuth(request, env, url) {
 
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   if (route === "signup") return signup(body, env, url, ip);
+  if (route === "reset") return reset(body, env, url, ip);
   return login(body, env, url, ip);
-}
-
-/* ---------- schema ---------- */
-
-let schemaReady = false;
-async function ensureSchema(db) {
-  if (schemaReady) return;
-  await db.batch([
-    db.prepare(`CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL UNIQUE,
-      name TEXT NOT NULL,
-      pass_hash TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    )`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at INTEGER NOT NULL,
-      expires_at INTEGER NOT NULL
-    )`),
-    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)`),
-    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_exp ON sessions(expires_at)`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS auth_limits (
-      key TEXT PRIMARY KEY,
-      count INTEGER NOT NULL,
-      reset_at INTEGER NOT NULL
-    )`),
-  ]);
-  schemaReady = true;
 }
 
 /* ---------- routes ---------- */
@@ -199,7 +178,63 @@ async function logout(request, env, url) {
   return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url) });
 }
 
+// Khách chỉ xem được sản phẩm của chính mình, chỉ đọc.
+async function purchases(request, env) {
+  const s = await sessionInfo(request, env);
+  if (!s) return json({ ok: false, error: MSG.signIn }, 401);
+  const { results } = await env.DB.prepare(
+    `SELECT item_id, item_kind, title, granted_at FROM purchases
+     WHERE user_id = ? AND revoked_at IS NULL ORDER BY granted_at DESC`
+  ).bind(s.userId).all();
+  return json({ ok: true, items: results.map(r => ({ itemId: r.item_id, kind: r.item_kind, title: r.title, grantedAt: r.granted_at })) });
+}
+
+// Khách đặt mật khẩu mới bằng link dùng một lần do chủ trang tạo ở trang quản lý.
+// Tài khoản và sản phẩm đã mua giữ nguyên; mọi phiên đăng nhập cũ bị đăng xuất.
+async function reset(body, env, url, ip) {
+  const now = Date.now();
+  const ipKey = `reset:ip:${ip}`;
+  if (!(await underLimit(env.DB, ipKey, LIMITS.resetIp, now))) return json({ ok: false, error: MSG.slowReset }, 429);
+
+  const token = typeof body.token === "string" && /^[A-Za-z0-9_-]{43}$/.test(body.token) ? body.token : null;
+  const row = token && await env.DB.prepare(
+    `SELECT r.user_id, u.email, u.name, u.created_at FROM password_resets r JOIN users u ON u.id = r.user_id
+     WHERE r.id = ? AND r.expires_at > ?`
+  ).bind(await sha256hex(token), now).first();
+  if (!row) {
+    await hit(env.DB, ipKey, LIMITS.resetIp, now);
+    return json({ ok: false, error: MSG.resetBad }, 400);
+  }
+
+  const pass = typeof body.password === "string" ? body.password : "";
+  const passErr = checkPassword(pass, row.email);
+  if (passErr) return json({ ok: false, error: passErr }, 400);
+
+  const passHash = await hashPassword(pass);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET pass_hash = ? WHERE id = ?").bind(passHash, row.user_id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),
+    env.DB.prepare("DELETE FROM password_resets WHERE user_id = ?").bind(row.user_id),
+    env.DB.prepare("DELETE FROM auth_limits WHERE key = ?").bind(`login:email:${row.email}`),
+    env.DB.prepare("INSERT INTO admin_log (at, owner_email, action, user_id, detail) VALUES (?, '', 'reset_used', ?, '')").bind(now, row.user_id),
+  ]);
+
+  const cookie = await startSession(env.DB, row.user_id, now, url);
+  return json({ ok: true, user: { name: row.name, email: row.email, createdAt: row.created_at } }, 200, { "Set-Cookie": cookie });
+}
+
 /* ---------- sessions ---------- */
+
+// Dùng chung với worker/admin.js: người đang đăng nhập và tuổi của phiên.
+export async function sessionInfo(request, env) {
+  const token = readCookie(request);
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    `SELECT u.id, u.name, u.email, u.created_at, s.created_at AS session_at FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.id = ? AND s.expires_at > ?`
+  ).bind(await sha256hex(token), Date.now()).first();
+  return row ? { userId: row.id, name: row.name, email: row.email, createdAt: row.created_at, sessionAt: row.session_at } : null;
+}
 
 async function currentUser(request, env) {
   const token = readCookie(request);
@@ -242,12 +277,12 @@ function readCookie(request) {
 
 /* ---------- rate limits ---------- */
 
-async function underLimit(db, key, [max], now) {
+export async function underLimit(db, key, [max], now) {
   const row = await db.prepare("SELECT count, reset_at FROM auth_limits WHERE key = ?").bind(key).first();
   return !row || row.reset_at <= now || row.count < max;
 }
 
-async function hit(db, key, [, windowSec], now) {
+export async function hit(db, key, [, windowSec], now) {
   await db.prepare(`INSERT INTO auth_limits (key, count, reset_at) VALUES (?1, 1, ?2)
     ON CONFLICT(key) DO UPDATE SET
       count = CASE WHEN reset_at <= ?3 THEN 1 ELSE count + 1 END,
@@ -257,7 +292,7 @@ async function hit(db, key, [, windowSec], now) {
 
 /* ---------- input ---------- */
 
-function cleanLine(v) {
+export function cleanLine(v) {
   if (typeof v !== "string") return "";
   const s = v.normalize("NFC").trim().replace(/\s+/g, " ");
   return CTRL.test(s) ? null : s;
@@ -304,12 +339,12 @@ async function verifyPassword(pass, stored) {
   return diff === 0;
 }
 
-async function sha256hex(s) {
+export async function sha256hex(s) {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
   return [...d].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-function b64url(bytes) {
+export function b64url(bytes) {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

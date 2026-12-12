@@ -1,0 +1,80 @@
+// =========================================================================
+// Bili Acoustic — cấu trúc CSDL D1 (binding "DB").
+//
+// Mọi bảng tạo bằng CREATE TABLE IF NOT EXISTS ở lần gọi API đầu tiên. Chỉ THÊM bảng mới,
+// không sửa hay xoá dòng đã có. Bản xem trước và trang chính dùng chung CSDL này.
+//
+//   users, sessions, auth_limits  — tài khoản khách và phiên đăng nhập (worker/auth.js)
+//   purchases        — sản phẩm khách đã mua / được cấp. Không xoá dòng: thu hồi thì ghi revoked_at.
+//                      user_id không có ON DELETE CASCADE, nên D1 từ chối xoá tài khoản còn
+//                      sản phẩm, tránh mất quyền lợi của khách.
+//   password_resets  — link đặt lại mật khẩu dùng một lần, do chủ trang tạo (chỉ lưu SHA-256).
+//   site_owners      — email của chủ trang. KHÔNG có API nào ghi vào bảng này; chủ trang tự
+//                      thêm trong D1 Console (xem docs/TAI_KHOAN_KHACH.md).
+//   admin_log        — nhật ký mọi thao tác của chủ trang (cấp, thu hồi, tạo link đặt lại).
+// =========================================================================
+
+let ready = false;
+
+export async function ensureSchema(db) {
+  if (ready) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      pass_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS sessions_exp ON sessions(expires_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS auth_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS purchases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      item_id TEXT NOT NULL,
+      item_kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      amount INTEGER,
+      method TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      granted_at INTEGER NOT NULL,
+      granted_by TEXT NOT NULL,
+      revoked_at INTEGER,
+      revoked_by TEXT,
+      revoke_reason TEXT
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS purchases_user ON purchases(user_id)`),
+    // Mỗi khách chỉ có một dòng ĐANG HIỆU LỰC cho mỗi sản phẩm (dòng đã thu hồi vẫn giữ làm lịch sử).
+    db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS purchases_active ON purchases(user_id, item_id) WHERE revoked_at IS NULL`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS password_resets (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS site_owners (
+      email TEXT PRIMARY KEY,
+      added_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER) * 1000)
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS admin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      at INTEGER NOT NULL,
+      owner_email TEXT NOT NULL,
+      action TEXT NOT NULL,
+      user_id INTEGER,
+      detail TEXT NOT NULL DEFAULT ''
+    )`),
+  ]);
+  ready = true;
+}

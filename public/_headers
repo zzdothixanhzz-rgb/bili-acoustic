@@ -12,3 +12,7 @@
 
 /showroom.jpg
   Cache-Control: public, max-age=86400
+
+/quan-ly/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

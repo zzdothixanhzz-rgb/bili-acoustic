@@ -1,0 +1,199 @@
+// =========================================================================
+// Bili Acoustic — trang quản lý của chủ trang: /api/admin/*
+//
+//   GET  /api/admin/me               → { owner, items, methods }
+//   GET  /api/admin/customers?q=     → tìm khách theo email hoặc tên (tối đa 50)
+//   GET  /api/admin/customer?id=     → một khách: thông tin, sản phẩm (cả đã thu hồi), nhật ký
+//   POST /api/admin/grant            → { userId, itemId, method, amount, note } cấp / cấp lại sản phẩm
+//   POST /api/admin/revoke           → { purchaseId, reason } thu hồi (giữ dòng làm lịch sử)
+//   POST /api/admin/reset-link       → { userId } tạo link đặt lại mật khẩu dùng một lần, 24 giờ
+//
+// Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
+// Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
+// Người khác (khách, khách vãng lai) nhận 404 như thể đường dẫn không tồn tại.
+// Phiên của chủ trang phải mới đăng nhập trong 12 giờ, quá thì phải đăng nhập lại.
+// POST phải cùng trang (Origin) và là JSON, như /api/auth/*.
+// Không có API nào sửa nội dung trang.
+// =========================================================================
+
+import { isAllowedOrigin, readLimited, json } from "./lib.js";
+import { ensureSchema } from "./schema.js";
+import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
+import { ITEMS, METHODS } from "./catalog.js";
+
+const MAX_BODY = 4 * 1024;
+const OWNER_FRESH_MS = 12 * 3600 * 1000;
+const RESET_HOURS = 24;
+
+const MSG = {
+  notFound: "Không tìm thấy.",
+  method: "Phương thức không được hỗ trợ.",
+  reauth: "Phiên đăng nhập đã quá 12 giờ. Vui lòng đăng nhập lại để quản lý.",
+  badOrigin: "Yêu cầu không hợp lệ. Vui lòng tải lại trang rồi thử lại.",
+  badType: "Dữ liệu gửi lên không đúng định dạng.",
+  tooLarge: "Dữ liệu gửi lên quá dài.",
+  noUser: "Không tìm thấy tài khoản khách này.",
+  noItem: "Không có sản phẩm này trong danh mục.",
+  badMethod: "Vui lòng chọn cách khách có sản phẩm.",
+  badAmount: "Số tiền phải là số nguyên từ 0 đến 1.000.000.000.",
+  badNote: "Ghi chú tối đa 200 ký tự, không có ký tự lạ.",
+  has: "Khách đang có sản phẩm này rồi.",
+  noPurchase: "Không tìm thấy dòng sản phẩm này, hoặc đã thu hồi.",
+};
+
+const ROUTES = { me: "GET", customers: "GET", customer: "GET", grant: "POST", revoke: "POST", "reset-link": "POST" };
+
+export async function handleAdmin(request, env, url) {
+  const route = url.pathname.slice("/api/admin/".length);
+  if (!ROUTES[route] || !env.DB) return json({ ok: false, error: MSG.notFound }, 404);
+  const allowed = ROUTES[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
+  if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.notFound }, 404);
+
+  await ensureSchema(env.DB);
+  const owner = await ownerOf(request, env);
+  if (!owner) return json({ ok: false, error: MSG.notFound }, 404);
+  if (Date.now() - owner.sessionAt > OWNER_FRESH_MS) return json({ ok: false, reauth: true, error: MSG.reauth }, 401);
+
+  if (route === "me") return json({
+    ok: true,
+    owner: { name: owner.name, email: owner.email },
+    items: [...ITEMS.values()],
+    methods: METHODS,
+  });
+  if (route === "customers") return customers(env, url);
+  if (route === "customer") return customer(env, url);
+
+  if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
+  const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
+  const raw = await readLimited(request, MAX_BODY);
+  if (raw === null) return json({ ok: false, error: MSG.tooLarge }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ ok: false, error: MSG.badType }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: MSG.badType }, 400);
+
+  if (route === "grant") return grant(env, owner, body);
+  if (route === "revoke") return revoke(env, owner, body);
+  return resetLink(env, owner, body, url);
+}
+
+async function ownerOf(request, env) {
+  const s = await sessionInfo(request, env);
+  if (!s) return null;
+  const row = await env.DB.prepare("SELECT email FROM site_owners WHERE email = ?").bind(s.email).first();
+  return row ? s : null;
+}
+
+/* ---------- đọc ---------- */
+
+async function customers(env, url) {
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 100);
+  const sql = `SELECT u.id, u.name, u.email, u.created_at,
+      (SELECT COUNT(*) FROM purchases p WHERE p.user_id = u.id AND p.revoked_at IS NULL) AS active
+    FROM users u ${q ? "WHERE instr(lower(u.email), ?1) > 0 OR instr(lower(u.name), ?1) > 0" : ""}
+    ORDER BY u.id DESC LIMIT 50`;
+  const stmt = env.DB.prepare(sql);
+  const { results } = await (q ? stmt.bind(q) : stmt).all();
+  const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
+  return json({
+    ok: true,
+    total: total.n,
+    customers: results.map(r => ({ id: r.id, name: r.name, email: r.email, createdAt: r.created_at, active: r.active })),
+  });
+}
+
+async function customer(env, url) {
+  const id = toId(url.searchParams.get("id"));
+  const user = id && await env.DB.prepare("SELECT id, name, email, created_at FROM users WHERE id = ?").bind(id).first();
+  if (!user) return json({ ok: false, error: MSG.noUser }, 404);
+  const [p, l, r] = await env.DB.batch([
+    env.DB.prepare(`SELECT id, item_id, item_kind, title, amount, method, note, granted_at, granted_by,
+        revoked_at, revoked_by, revoke_reason FROM purchases WHERE user_id = ? ORDER BY granted_at DESC, id DESC`).bind(id),
+    env.DB.prepare("SELECT at, owner_email, action, detail FROM admin_log WHERE user_id = ? ORDER BY id DESC LIMIT 30").bind(id),
+    env.DB.prepare("SELECT expires_at FROM password_resets WHERE user_id = ? AND expires_at > ? ORDER BY expires_at DESC LIMIT 1").bind(id, Date.now()),
+  ]);
+  return json({
+    ok: true,
+    customer: { id: user.id, name: user.name, email: user.email, createdAt: user.created_at },
+    purchases: p.results.map(x => ({
+      id: x.id, itemId: x.item_id, kind: x.item_kind, title: x.title, amount: x.amount, method: x.method,
+      note: x.note, grantedAt: x.granted_at, grantedBy: x.granted_by,
+      revokedAt: x.revoked_at, revokedBy: x.revoked_by, revokeReason: x.revoke_reason,
+    })),
+    log: l.results.map(x => ({ at: x.at, by: x.owner_email, action: x.action, detail: x.detail })),
+    resetLinkUntil: r.results[0] ? r.results[0].expires_at : null,
+  });
+}
+
+/* ---------- ghi ---------- */
+
+async function grant(env, owner, body) {
+  const userId = toId(body.userId);
+  const user = userId && await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first();
+  if (!user) return json({ ok: false, error: MSG.noUser }, 404);
+  const item = typeof body.itemId === "string" ? ITEMS.get(body.itemId) : null;
+  if (!item) return json({ ok: false, error: MSG.noItem }, 400);
+  const method = typeof body.method === "string" && Object.hasOwn(METHODS, body.method) ? body.method : null;
+  if (!method) return json({ ok: false, error: MSG.badMethod }, 400);
+  let amount = null;
+  if (body.amount !== undefined && body.amount !== null && body.amount !== "") {
+    amount = Number(body.amount);
+    if (!Number.isInteger(amount) || amount < 0 || amount > 1e9) return json({ ok: false, error: MSG.badAmount }, 400);
+  }
+  const note = cleanLine(body.note);
+  if (note === null || [...note].length > 200) return json({ ok: false, error: MSG.badNote }, 400);
+
+  const now = Date.now();
+  try {
+    const r = await env.DB.prepare(
+      `INSERT INTO purchases (user_id, item_id, item_kind, title, amount, method, note, granted_at, granted_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).bind(userId, item.id, item.kind, item.title, amount, method, note, now, owner.email).first();
+    await log(env, owner, "grant", userId, `${item.id} · ${item.title} · ${METHODS[method]}${amount !== null ? ` · ${amount}₫` : ""}${note ? ` · ${note}` : ""}`, now);
+    return json({ ok: true, purchaseId: r.id }, 201);
+  } catch (err) {
+    if (String(err && err.message).includes("UNIQUE")) return json({ ok: false, error: MSG.has }, 409);
+    throw err;
+  }
+}
+
+async function revoke(env, owner, body) {
+  const id = toId(body.purchaseId);
+  const reason = cleanLine(body.reason);
+  if (reason === null || [...reason].length > 200) return json({ ok: false, error: MSG.badNote }, 400);
+  const row = id && await env.DB.prepare("SELECT user_id, item_id, title FROM purchases WHERE id = ? AND revoked_at IS NULL").bind(id).first();
+  if (!row) return json({ ok: false, error: MSG.noPurchase }, 404);
+  const now = Date.now();
+  await env.DB.prepare("UPDATE purchases SET revoked_at = ?, revoked_by = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL")
+    .bind(now, owner.email, reason, id).run();
+  await log(env, owner, "revoke", row.user_id, `${row.item_id} · ${row.title}${reason ? ` · ${reason}` : ""}`, now);
+  return json({ ok: true });
+}
+
+async function resetLink(env, owner, body, url) {
+  const userId = toId(body.userId);
+  const user = userId && await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first();
+  if (!user) return json({ ok: false, error: MSG.noUser }, 404);
+  const now = Date.now();
+  const expires = now + RESET_HOURS * 3600 * 1000;
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM password_resets WHERE user_id = ? OR expires_at <= ?").bind(userId, now),
+    env.DB.prepare("INSERT INTO password_resets (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256hex(token), userId, now, expires),
+  ]);
+  await log(env, owner, "reset_link", userId, `hết hạn sau ${RESET_HOURS} giờ`, now);
+  // Mã nằm sau dấu #, trình duyệt không gửi phần này lên máy chủ hay ghi vào nhật ký truy cập.
+  return json({ ok: true, link: `${url.origin}/#dat-lai-mat-khau=${token}`, expiresAt: expires });
+}
+
+/* ---------- tiện ích ---------- */
+
+function toId(v) {
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,12}$/.test(v) ? Number(v) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+async function log(env, owner, action, userId, detail, at) {
+  await env.DB.prepare("INSERT INTO admin_log (at, owner_email, action, user_id, detail) VALUES (?, ?, ?, ?, ?)")
+    .bind(at, owner.email, action, userId, detail.slice(0, 500)).run();
+}

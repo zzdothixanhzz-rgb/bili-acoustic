@@ -1,31 +1,61 @@
 # Tài khoản khách — hướng dẫn cho chủ trang
 
-Khách tạo tài khoản và đăng nhập ở nút **Đăng nhập** trên trang. Tài khoản khách chỉ để đăng nhập,
-không sửa được nội dung trang. Dữ liệu nằm trong CSDL D1 `bili-acoustic-users` trong tài khoản
-Cloudflare của chủ trang (bản xem trước và trang chính dùng chung CSDL này).
+Khách tạo tài khoản và đăng nhập ở nút **Đăng nhập** trên trang. Tài khoản khách chỉ để đăng nhập và
+xem sản phẩm mình đã mua, không sửa được nội dung trang. Dữ liệu nằm trong CSDL D1 `bili-acoustic-users`
+trong tài khoản Cloudflare của chủ trang (bản xem trước và trang chính dùng chung CSDL này).
+
+## Trang quản lý khách: `/quan-ly/`
+Ở đây chủ trang xem danh sách khách, xem mỗi khách đã mua gì, cấp hoặc cấp lại sản phẩm, thu hồi, và
+tạo link đặt lại mật khẩu khi khách quên.
+
+### Bật quyền chủ trang (làm một lần)
+1. Trên trang, bấm **Đăng nhập** → **Tạo tài khoản** cho chính bạn (nếu chưa có).
+2. Vào Cloudflare → **Storage & Databases** → **D1 SQL Database** → `bili-acoustic-users` → **Console**.
+3. Dán dòng sau, thay bằng email tài khoản của bạn (viết chữ thường, giữ dấu nháy đơn), rồi bấm **Execute**:
+
+```sql
+INSERT INTO site_owners (email) VALUES ('email-cua-ban@vi-du.com');
+```
+
+Bảng `site_owners` được tạo tự động ở lần đầu có người mở trang. Nếu Console báo không có bảng này,
+hãy mở trang chủ một lần rồi chạy lại.
+
+Không có nút hay API nào trên trang ghi vào `site_owners`, nên khách không thể tự cho mình quyền này.
+Người không có tên trong bảng mở `/quan-ly/` chỉ thấy ô đăng nhập; mọi đường dẫn `/api/admin/*` trả
+"Không tìm thấy". Phiên của chủ trang phải đăng nhập trong vòng 12 giờ, quá thì đăng nhập lại.
+Mật khẩu tài khoản chủ trang là chìa khoá duy nhất, nên đặt mật khẩu dài và không dùng lại ở nơi khác.
+
+Gỡ quyền: `DELETE FROM site_owners WHERE email = 'email-cua-ban@vi-du.com';`
+
+### Ghi nhận khách đã mua
+Khi nhận được tiền (chuyển khoản, tiền mặt…), mở `/quan-ly/`, tìm khách theo email, chọn sản phẩm,
+chọn cách khách có sản phẩm, số tiền, ghi chú (ví dụ mã chuyển khoản), rồi bấm **Cấp cho khách**.
+Khách thấy sản phẩm trong **Tài khoản của tôi** → **Sản phẩm của bạn**.
+
+- **Thu hồi** (ví dụ khi hoàn tiền): dòng vẫn được giữ làm lịch sử, khách không còn thấy sản phẩm đó.
+- **Cấp lại**: bấm ở dòng đã thu hồi, hoặc cấp lại cho tài khoản mới nếu khách mất email cũ.
+- Mọi thao tác ghi vào nhật ký của từng khách (ai làm, lúc nào).
 
 ## Xem được mật khẩu của khách không?
 Không. Trang chỉ lưu bản băm (PBKDF2-SHA256), không lưu mật khẩu gốc, nên không ai đọc lại được,
 kể cả chủ trang.
 
 ## Khách quên mật khẩu thì làm sao?
-Hiện tài khoản khách chỉ có họ tên, email và ngày tạo, nên cách đơn giản nhất là **xoá tài khoản cũ
-rồi để khách tạo lại bằng đúng email đó**:
+**Không xoá tài khoản**, vì sẽ mất danh sách sản phẩm đã mua. Thay vào đó:
 
-1. Vào trang quản lý Cloudflare → **Storage & Databases** → **D1 SQL Database** → `bili-acoustic-users` → **Console**.
-2. Dán hai dòng sau, thay `email-cua-khach@vi-du.com` bằng email của khách (giữ dấu nháy đơn), rồi bấm **Execute**:
+1. Mở `/quan-ly/`, chọn khách, bấm **Tạo link đặt lại mật khẩu**, bấm **Chép link**.
+2. Gửi link cho khách qua Zalo. Chỉ gửi cho đúng khách đó.
+3. Khách mở link, tự đặt mật khẩu mới và được đăng nhập luôn. Tài khoản và sản phẩm giữ nguyên;
+   mọi nơi khách đang đăng nhập bằng mật khẩu cũ bị đăng xuất.
 
-```sql
-DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = 'email-cua-khach@vi-du.com');
-DELETE FROM users WHERE email = 'email-cua-khach@vi-du.com';
-```
+Link dùng được một lần, hết hạn sau 24 giờ. Tạo link mới thì link cũ hết tác dụng.
 
-3. Báo khách vào trang, bấm **Đăng nhập** → **Tạo tài khoản** với cùng email và mật khẩu mới.
+CSDL cũng chặn việc xoá tài khoản còn sản phẩm: lệnh `DELETE FROM users …` sẽ báo lỗi
+`FOREIGN KEY constraint failed`.
 
-Email phải viết chữ thường, vì trang lưu email ở dạng chữ thường.
-Xem danh sách tài khoản: `SELECT id, email, name, datetime(created_at/1000, 'unixepoch') AS tao_luc FROM users ORDER BY id DESC;`
+Xem danh sách tài khoản trong Console:
+`SELECT id, email, name, datetime(created_at/1000, 'unixepoch') AS tao_luc FROM users ORDER BY id DESC;`
 
 ## Về sau
-Khi tài khoản khách gắn với đơn hàng hay tài liệu đã mua, xoá tài khoản sẽ mất dữ liệu đó. Lúc ấy nên
-làm chức năng **Quên mật khẩu** gửi link đặt lại qua email. Việc này cần tên miền riêng đã xác minh
-trong Resend (xem `docs/FORM_LIEN_HE.md`), vì chưa có tên miền thì Resend chỉ gửi được tới email chủ tài khoản.
+Quên mật khẩu qua email (khách tự bấm, không cần chủ trang) cần tên miền riêng đã xác minh trong Resend
+(xem `docs/FORM_LIEN_HE.md`), vì chưa có tên miền thì Resend chỉ gửi được tới email chủ tài khoản.
