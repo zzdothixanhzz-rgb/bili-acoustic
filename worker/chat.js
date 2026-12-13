@@ -17,6 +17,8 @@
 //
 // Báo cho chủ trang: email qua Resend tới CONTACT_TO_EMAIL khi khách mở cuộc trò chuyện mới,
 // hoặc nhắn lại sau khi đã yên 15 phút (không gửi dồn từng tin). Thiếu secret thì bỏ qua.
+// Thêm thông báo đẩy tới app Bili_Acoustics trên điện thoại chủ trang cho MỖI tin của khách
+// (worker/push.js); các tin cùng một cuộc trò chuyện gộp thành một thông báo trên máy.
 // Chống spam: honeypot + giới hạn số lần theo IP và theo cuộc trò chuyện (bảng auth_limits).
 // Nội dung tin nhắn luôn hiển thị bằng textContent ở trình duyệt, không chèn HTML.
 // =========================================================================
@@ -24,6 +26,7 @@
 import { isAllowedOrigin, readLimited, json } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine, underLimit, hit } from "./auth.js";
+import { pushChatMessage } from "./push.js";
 
 const MAX_BODY = 6 * 1024;
 const MAX_MSG = 1000;
@@ -166,6 +169,7 @@ async function start(env, body, user, conv, ip, now, ctx, url) {
     .bind(row.id, message.value, now).first();
 
   notifyOwner(env, ctx, url, row, message.value, true);
+  pushChatMessage(env, ctx, url, row, message.value, true);
   return json({
     ok: true, token,
     conversation: { id: row.id, name: row.name, closed: false },
@@ -192,6 +196,7 @@ async function send(env, body, conv, ip, now, ctx, url) {
       notified_at = CASE WHEN ?2 = 1 THEN ?1 ELSE notified_at END WHERE id = ?3`).bind(now, notify ? 1 : 0, conv.id),
   ]);
   if (notify) notifyOwner(env, ctx, url, conv, message.value, false);
+  pushChatMessage(env, ctx, url, conv, message.value, false);
   const m = ins.results[0];
   return json({
     ok: true,

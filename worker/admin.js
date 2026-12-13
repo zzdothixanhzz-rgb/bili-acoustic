@@ -14,6 +14,10 @@
 //   GET  /api/admin/chat?id=&after=  → tin nhắn của một cuộc trò chuyện
 //   POST /api/admin/chat-reply       → { id, message } trả lời khách
 //   POST /api/admin/chat-close       → { id, closed } đóng / mở lại cuộc trò chuyện
+//   GET  /api/admin/push             → { publicKey, devices } khoá VAPID + số máy của chủ trang đã bật thông báo
+//   POST /api/admin/push-subscribe   → { endpoint, keys: { p256dh, auth }, label } bật thông báo cho máy này
+//   POST /api/admin/push-unsubscribe → { endpoint } tắt thông báo cho máy này
+//   POST /api/admin/push-test        → gửi thông báo thử tới mọi máy của chủ trang (worker/push.js)
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -29,6 +33,7 @@ import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
 import { ITEMS, METHODS } from "./catalog.js";
 import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
 import { adminChats, adminChat, adminChatReply, adminChatClose } from "./chat.js";
+import { getVapid, validEndpoint, pushToOwners } from "./push.js";
 
 const MAX_BODY = 6 * 1024;
 const OWNER_FRESH_MS = 12 * 3600 * 1000;
@@ -52,10 +57,13 @@ const MSG = {
   bigFile: "File lớn hơn 95 MB. Cloudflare chỉ nhận tối đa 100 MB mỗi lần tải lên.",
   emptyFile: "File trống hoặc chưa chọn file.",
   notZip: "File này không phải file .zip. Vui lòng chọn đúng file .zip.",
+  badSub: "Trình duyệt gửi thông tin thông báo không hợp lệ. Vui lòng tải lại trang rồi bật lại.",
+  manySubs: "Đã có 20 máy bật thông báo. Tắt bớt trên máy cũ rồi bật lại.",
 };
 
 const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
-  chats: "GET", chat: "GET", "chat-reply": "POST", "chat-close": "POST" };
+  chats: "GET", chat: "GET", "chat-reply": "POST", "chat-close": "POST",
+  push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST" };
 
 export async function handleAdmin(request, env, url) {
   const route = url.pathname.slice("/api/admin/".length);
@@ -79,6 +87,7 @@ export async function handleAdmin(request, env, url) {
   if (route === "bundles") return bundles(env);
   if (route === "chats") return adminChats(env, url, owner);
   if (route === "chat") return adminChat(env, url, owner);
+  if (route === "push") return pushInfo(env, owner);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
@@ -94,6 +103,9 @@ export async function handleAdmin(request, env, url) {
   if (route === "revoke") return revoke(env, owner, body);
   if (route === "chat-reply") return adminChatReply(env, owner, body);
   if (route === "chat-close") return adminChatClose(env, owner, body);
+  if (route === "push-subscribe") return pushSubscribe(env, owner, body);
+  if (route === "push-unsubscribe") return pushUnsubscribe(env, owner, body);
+  if (route === "push-test") return pushTest(env, owner, url);
   return resetLink(env, owner, body, url);
 }
 
@@ -248,6 +260,50 @@ async function uploadBundle(request, env, owner, url) {
   }
   await log(env, owner, "bundle_upload", null, `${item.id} · ${item.title} · ${name} · ${size} byte`, now);
   return json({ ok: true, file: { name, size, uploadedAt: now } }, 201);
+}
+
+/* ---------- thông báo đẩy tới app Bili_Acoustics ---------- */
+
+async function pushInfo(env, owner) {
+  const vapid = await getVapid(env);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE owner_email = ?").bind(owner.email).first();
+  return json({ ok: true, publicKey: vapid.publicKey, devices: n.n });
+}
+
+const KEY_RE = /^[A-Za-z0-9_-]{16,200}$/;
+
+async function pushSubscribe(env, owner, body) {
+  const keys = body.keys && typeof body.keys === "object" ? body.keys : {};
+  if (!validEndpoint(body.endpoint) || !KEY_RE.test(keys.p256dh || "") || !KEY_RE.test(keys.auth || "")) {
+    return json({ ok: false, error: MSG.badSub }, 400);
+  }
+  const label = cleanLine(body.label);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE owner_email = ? AND endpoint <> ?").bind(owner.email, body.endpoint).first();
+  if (n.n >= 20) return json({ ok: false, error: MSG.manySubs }, 409);
+  const now = Date.now();
+  await env.DB.prepare(`INSERT INTO push_subscriptions (owner_email, endpoint, p256dh, auth, label, created_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+      ON CONFLICT(endpoint) DO UPDATE SET owner_email = ?1, p256dh = ?3, auth = ?4, label = ?5, fail_count = 0`)
+    .bind(owner.email, body.endpoint, keys.p256dh, keys.auth, label === null ? "" : label.slice(0, 80), now).run();
+  await log(env, owner, "push_on", null, label ? label.slice(0, 80) : "", now);
+  return json({ ok: true }, 201);
+}
+
+async function pushUnsubscribe(env, owner, body) {
+  if (typeof body.endpoint !== "string") return json({ ok: false, error: MSG.badSub }, 400);
+  const r = await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ? AND owner_email = ?").bind(body.endpoint, owner.email).run();
+  if (r.meta && r.meta.changes) await log(env, owner, "push_off", null, "", Date.now());
+  return json({ ok: true });
+}
+
+async function pushTest(env, owner, url) {
+  const r = await pushToOwners(env, url, {
+    title: "Bili_Acoustics",
+    body: "Thông báo thử: điện thoại này sẽ báo khi khách nhắn trong khung trò chuyện.",
+    tag: "thu",
+    url: "/quan-ly/#tro-chuyen",
+  }, { email: owner.email });
+  return json({ ok: true, devices: r.devices, sent: r.sent });
 }
 
 /* ---------- tiện ích ---------- */

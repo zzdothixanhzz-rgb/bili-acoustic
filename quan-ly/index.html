@@ -7,6 +7,12 @@
 <title>Quản lý khách · Bili Acoustic</title>
 <meta name="theme-color" content="#0b0a09">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- App "Bili_Acoustics": cài trang này lên màn hình chính điện thoại, nhận thông báo khi khách nhắn -->
+<link rel="manifest" href="/quan-ly/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/quan-ly/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bili_Acoustics">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
@@ -56,7 +62,20 @@
         <button type="button" role="tab" id="tabClosed" aria-selected="false">Đã đóng</button>
       </div>
     </div>
-    <p class="adm-note">Khách nhắn trong khung <b>Cần tư vấn trực tiếp?</b> ở trang chính. Khi trang này đang mở, khách thấy bạn <b>đang trực tuyến</b>. Có tin mới khi bạn không mở trang, email báo sẽ gửi về địa chỉ nhận form liên hệ.</p>
+    <p class="adm-note">Khách nhắn trong khung <b>Cần tư vấn trực tiếp?</b> ở trang chính. Khi trang này đang mở, khách thấy bạn <b>đang trực tuyến</b>. Có tin mới khi bạn không mở trang, email báo sẽ gửi về địa chỉ nhận form liên hệ, và app Bili_Acoustics trên điện thoại báo ngay nếu bạn đã bật thông báo.</p>
+    <!-- App Bili_Acoustics trên điện thoại: cài lên màn hình chính + thông báo đẩy (src/admin.js, worker/push.js) -->
+    <div class="adm-app" id="appPanel" hidden>
+      <div class="adm-app-text">
+        <b>App Bili_Acoustics trên điện thoại</b>
+        <span id="appState">Đang kiểm tra…</span>
+      </div>
+      <div class="adm-app-btns">
+        <button class="btn sm" type="button" id="appInstall" hidden>Cài app</button>
+        <button class="btn sm" type="button" id="pushOn" hidden>Bật thông báo trên máy này</button>
+        <button class="btn sm line" type="button" id="pushTest" hidden>Gửi thông báo thử</button>
+        <button class="btn sm line" type="button" id="pushOff" hidden>Tắt trên máy này</button>
+      </div>
+    </div>
     <div class="adm-grid adm-chat-grid">
       <ul class="adm-people adm-convs" id="convs"></ul>
       <div class="adm-thread" id="thread"><p class="adm-msg">Chọn một cuộc trò chuyện để xem và trả lời.</p></div>
