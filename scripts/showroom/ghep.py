@@ -83,7 +83,7 @@ def place(base, spk, side, foot_xy, height):
 # a little in front of the desk line, one each side.
 foot_y = 556
 px_per_m = (foot_y - 425) / 2.0        # camera ~2 m high -> 55 px/m at the wall
-height = 1.45 * px_per_m
+height = 1.45 * 1.5 * px_per_m   # bạn muốn to hơn 1,5 lần (2026-12-13)
 lat = 2.75 * px_per_m                  # 2.75 m from the room's centre line
 cx = 900
 out = place(room, L, "L", (cx - lat, foot_y), height)
