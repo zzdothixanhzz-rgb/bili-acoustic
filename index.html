@@ -228,10 +228,12 @@
 </button>
 <div class="chatbox" id="chatbox" hidden role="dialog" aria-labelledby="cbTitle">
   <div class="cb-head">
-    <h3 id="cbTitle">Cần tư vấn trực tiếp?</h3>
-    <button class="icon-btn cb-close" id="cbClose" type="button" aria-label="Đóng khung trò chuyện">✕</button>
+    <div class="cb-id">
+      <h3 id="cbTitle">Cần tư vấn trực tiếp?</h3>
+      <p class="cb-status" id="cbStatus"><i class="cb-led" aria-hidden="true"></i><span id="cbStatusText">Trả lời trong giờ làm việc</span></p>
+    </div>
+    <button class="cb-close" id="cbClose" type="button" aria-label="Đóng khung trò chuyện">✕</button>
   </div>
-  <p class="cb-status" id="cbStatus"><i class="cb-led" aria-hidden="true"></i><span id="cbStatusText">Nhắn ngay tại đây, bên mình trả lời trong giờ làm việc.</span></p>
   <div class="cb-log" id="cbLog" role="log" aria-live="polite" hidden></div>
   <form class="cb-start" id="cbStart" novalidate>
     <input id="cb-name" name="name" type="text" maxlength="80" autocomplete="name" placeholder="Tên của bạn" aria-label="Tên của bạn" required>

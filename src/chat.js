@@ -57,12 +57,15 @@ export function initChat(){
     if(list.length) log.scrollTop = log.scrollHeight;
   }
 
+  // Dòng trạng thái ngắn, một dòng, để phần trò chuyện có nhiều chỗ hơn.
   function setOnline(on){
     statusEl.classList.toggle("on", on);
-    if(conv && conv.closed) statusText.textContent = "Cuộc trò chuyện đã kết thúc. Bạn nhắn tiếp thì bên mình vẫn nhận được.";
-    else if(on) statusText.textContent = "Bili Acoustic đang trực tuyến, sẽ trả lời bạn ngay.";
-    else if(conv) statusText.textContent = "Bên mình chưa trực tuyến. Tin nhắn đã được lưu, bạn quay lại trang này để xem trả lời.";
-    else statusText.textContent = "Nhắn ngay tại đây, bên mình trả lời trong giờ làm việc.";
+    let t, tip;
+    if(conv && conv.closed){ t = "Đã kết thúc · nhắn tiếp để mở lại"; tip = "Cuộc trò chuyện đã kết thúc. Bạn nhắn tiếp thì bên mình vẫn nhận được."; }
+    else if(on){ t = "Đang trực tuyến"; tip = "Bili Acoustic đang trực tuyến, sẽ trả lời bạn ngay."; }
+    else if(conv){ t = "Đang vắng · tin đã lưu, quay lại để xem trả lời"; tip = "Bên mình chưa trực tuyến. Tin nhắn đã được lưu, bạn quay lại trang này để xem trả lời."; }
+    else{ t = "Trả lời trong giờ làm việc"; tip = "Nhắn ngay tại đây, bên mình trả lời trong giờ làm việc."; }
+    statusText.textContent = t; statusEl.title = tip;
   }
 
   function render(){
@@ -88,7 +91,7 @@ export function initChat(){
       if(ok){
         loaded = true;
         enabled = data.enabled !== false;
-        if(!enabled){ statusText.textContent = "Khung trò chuyện đang được thiết lập. Bạn nhắn Zalo hoặc email giúp bên mình nhé."; render(); return; }
+        if(!enabled){ statusText.textContent = "Đang thiết lập · nhắn Zalo hoặc email giúp bên mình"; render(); return; }
         if(data.conversation){
           if(conv && conv.id !== data.conversation.id){ log.replaceChildren(); lastId = 0; }
           conv = data.conversation;
