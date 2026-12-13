@@ -224,11 +224,40 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .total .price{font-size:26px}
 .note{margin-top:12px; padding:14px 16px; background:var(--panel); border:1px solid var(--rule); color:var(--stone); font-size:13px}
 .fab{position:fixed; z-index:35; right:calc(20px + env(safe-area-inset-right,0px)); bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:54px; height:54px; border-radius:50%; background:linear-gradient(180deg, #d8b46a, #b48a43); color:var(--gold-ink); border:0; display:grid; place-items:center; box-shadow:0 10px 26px -8px #000, 0 0 0 4px rgba(201,163,90,.15)}
-.chatbox{position:fixed; z-index:36; right:calc(20px + env(safe-area-inset-right,0px)); bottom:calc(88px + env(safe-area-inset-bottom,0px)); width:min(310px, calc(100vw - 32px)); background:var(--panel-2); border:1px solid var(--rule-gold); padding:22px; display:grid; gap:12px}
+.fab-dot{position:absolute; top:-3px; right:-3px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:#d4543f; color:#fff; font:600 11px/20px var(--f-sans); text-align:center; box-shadow:0 0 0 2px var(--ink)}
+.chatbox{position:fixed; z-index:36; right:calc(20px + env(safe-area-inset-right,0px)); bottom:calc(88px + env(safe-area-inset-bottom,0px)); width:min(360px, calc(100vw - 32px)); max-height:calc(100dvh - 110px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); overflow-y:auto; background:var(--panel-2); border:1px solid var(--rule-gold); padding:20px; display:flex; flex-direction:column; gap:12px; box-shadow:0 24px 60px -20px #000}
 .chatbox h3{font-size:22px; font-weight:600}
 .chatbox p{color:var(--stone); font-size:13.5px}
-.chatbox .ln{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:10px 12px; background:var(--ink); border:1px solid var(--rule)}
+.chatbox .ln{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:8px 12px; background:var(--ink); border:1px solid var(--rule)}
 .chatbox .ln span:first-child{color:var(--ash)}
+.cb-head{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.cb-close{width:32px; height:32px; flex:none; font-size:13px}
+.chatbox .cb-status{display:flex; gap:8px; align-items:baseline; font-size:13px; line-height:1.5}
+.cb-led{flex:none; width:8px; height:8px; border-radius:50%; background:var(--ash); transform:translateY(-1px)}
+.cb-status.on .cb-led{background:var(--ok); box-shadow:0 0 0 3px rgba(143,182,122,.18)}
+.cb-log{display:flex; flex-direction:column; gap:8px; min-height:140px; max-height:min(340px, 42dvh); overflow-y:auto; padding:12px; background:var(--ink); border:1px solid var(--rule); overscroll-behavior:contain}
+.cb-msg{max-width:84%; display:grid; gap:3px}
+.cb-msg p{margin:0; padding:8px 12px; font-size:14px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ivory)}
+.cb-msg.me{align-self:flex-end; text-align:right}
+.cb-msg.me p{background:rgba(201,163,90,.16); border:1px solid var(--rule-gold); text-align:left}
+.cb-msg.them{align-self:flex-start}
+.cb-msg.them p{background:var(--panel-2); border:1px solid var(--rule)}
+.cb-t{font-size:11px; color:var(--ash)}
+.cb-start,.cb-send{display:grid; gap:8px}
+.cb-send{grid-template-columns:minmax(0,1fr) auto; align-items:end}
+.chatbox input,.chatbox textarea{width:100%; min-width:0; font:400 14px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:8px 12px; resize:none}
+.chatbox input{height:40px}
+.chatbox input::placeholder,.chatbox textarea::placeholder{color:var(--ash)}
+.chatbox input:focus,.chatbox textarea:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,163,90,.14)}
+.cb-send textarea{min-height:40px; max-height:120px}
+.cb-start .btn{justify-self:start}
+.cb-send .btn{height:40px}
+.chatbox .btn:disabled{opacity:.55; cursor:not-allowed}
+.chatbox .cb-err{color:#e08f80; font-size:13px}
+.chatbox .cb-err:empty{display:none}
+.cb-alt{display:grid; gap:6px}
+.chatbox .hp{position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden}
+@media (max-width: 480px){ .chatbox{right:16px; left:16px; width:auto; padding:16px} .chatbox input,.chatbox textarea{font-size:16px} }
 .book.real{padding:0; border:0; background:#0b0a09; cursor:pointer; display:block; width:100%}
 .book.real::before,.book.real::after{display:none}
 .book.real img{width:100%; height:100%; object-fit:cover; display:block}

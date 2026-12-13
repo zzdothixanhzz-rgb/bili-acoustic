@@ -54,6 +54,24 @@ File .zip của từng tài liệu nằm trong kho riêng R2 `bili-acoustic-file
 
 Tên kho khai trong `wrangler.jsonc` (binding `FILES`). Thiếu kho này thì Cloudflare không deploy được.
 
+## Trò chuyện trực tiếp với khách
+
+Khách bấm nút tròn góc phải trang chính (**Cần tư vấn trực tiếp?**), nhập tên, số điện thoại
+hoặc email (tuỳ chọn) và tin nhắn. Khách vãng lai cũng nhắn được, không cần tài khoản; khách đã
+đăng nhập thì tên và email tự điền, và mở trên máy khác vẫn thấy cuộc trò chuyện.
+
+Bạn trả lời ở mục **Tin nhắn trò chuyện** đầu trang `/quan-ly/`:
+- Cuộc có tin chưa đọc có chấm đỏ kèm số; tiêu đề thẻ trình duyệt hiện số tin chưa đọc.
+- Enter để gửi, Shift + Enter để xuống dòng. Khách thấy trả lời sau vài giây nếu đang mở trang.
+- Khi trang quản lý đang mở (2 phút gần nhất), khách thấy chấm xanh "đang trực tuyến".
+- **Đóng cuộc trò chuyện** chỉ cất nó sang thẻ **Đã đóng**; khách nhắn tiếp thì tự mở lại.
+  Không có nút xoá.
+- Khi khách mở cuộc mới, hoặc nhắn lại sau 15 phút im lặng, trang gửi một email báo về địa chỉ
+  nhận form liên hệ (`CONTACT_TO_EMAIL`, qua Resend). Bản xem trước không có secret nên không gửi email.
+
+Chống spam: mỗi mạng mở tối đa 6 cuộc mỗi giờ, 60 tin mỗi 10 phút; mỗi cuộc 25 tin mỗi 5 phút.
+Tin dài tối đa 1.000 ký tự. Dữ liệu ở bảng `chat_conversations`, `chat_messages` trong cùng CSDL D1.
+
 ## Xem được mật khẩu của khách không?
 Không. Trang chỉ lưu bản băm (PBKDF2-SHA256), không lưu mật khẩu gốc, nên không ai đọc lại được,
 kể cả chủ trang.

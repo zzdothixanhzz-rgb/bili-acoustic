@@ -47,6 +47,22 @@
     </form>
   </section>
 
+  <!-- Trò chuyện trực tiếp với khách (khung "Cần tư vấn trực tiếp?" ở trang chính) -->
+  <section class="adm-chat" id="tro-chuyen" aria-labelledby="chatTitle" hidden>
+    <div class="adm-chat-top">
+      <h2 id="chatTitle">Tin nhắn trò chuyện <span class="num adm-count" id="chatCount"></span></h2>
+      <div class="adm-tabs" role="tablist" aria-label="Lọc cuộc trò chuyện">
+        <button type="button" role="tab" id="tabOpen" aria-selected="true">Đang mở</button>
+        <button type="button" role="tab" id="tabClosed" aria-selected="false">Đã đóng</button>
+      </div>
+    </div>
+    <p class="adm-note">Khách nhắn trong khung <b>Cần tư vấn trực tiếp?</b> ở trang chính. Khi trang này đang mở, khách thấy bạn <b>đang trực tuyến</b>. Có tin mới khi bạn không mở trang, email báo sẽ gửi về địa chỉ nhận form liên hệ.</p>
+    <div class="adm-grid adm-chat-grid">
+      <ul class="adm-people adm-convs" id="convs"></ul>
+      <div class="adm-thread" id="thread"><p class="adm-msg">Chọn một cuộc trò chuyện để xem và trả lời.</p></div>
+    </div>
+  </section>
+
   <!-- Chủ trang -->
   <div class="adm-grid" id="app" hidden>
     <section class="adm-list" aria-labelledby="listTitle">

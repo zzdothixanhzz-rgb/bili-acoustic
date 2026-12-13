@@ -55,12 +55,13 @@ async function start(){
   }
   catalog = me.data.items; methods = me.data.methods;
   $("who").textContent = me.data.owner.email; $("who").hidden = false; $("logout").hidden = false;
-  $("app").hidden = false; $("files").hidden = false;
-  loadPeople(); loadFiles();
+  $("app").hidden = false; $("files").hidden = false; $("tro-chuyen").hidden = false;
+  loadPeople(); loadFiles(); chatStart();
 }
 
 function showGate(note){
   $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("gate").hidden = false;
+  chatStop();
   $("gateNote").textContent = note || "Trang này chỉ dành cho chủ trang Bili Acoustic.";
   $("g-email").focus();
 }
@@ -269,6 +270,155 @@ function upload(it, file, btn, st){
   };
   xhr.onerror = () => { btn.disabled = false; say("Không kết nối được. Vui lòng thử lại.", "err"); };
   xhr.send(file);
+}
+
+/* ---------- trò chuyện trực tiếp với khách ---------- */
+// Hỏi danh sách mỗi 8 giây, cuộc đang mở mỗi 4 giây, chỉ khi thẻ trình duyệt đang hiện.
+const CHAT_LIST_MS = 8000, CHAT_OPEN_MS = 4000;
+const chat = { on: false, status: "open", id: null, lastId: 0, listTimer: null, openTimer: null, sending: false, unread: 0 };
+const BASE_TITLE = document.title;
+
+function chatStart(){
+  if(chat.on) return;
+  chat.on = true;
+  const m = /^#tro-chuyen-(\d+)$/.exec(location.hash);
+  loadChats().then(() => { if(m) openChat(Number(m[1])); });
+}
+function chatStop(){
+  chat.on = false; clearTimeout(chat.listTimer); clearTimeout(chat.openTimer);
+  $("tro-chuyen").hidden = true; document.title = BASE_TITLE;
+}
+document.addEventListener("visibilitychange", () => {
+  if(!chat.on) return;
+  if(document.hidden){ clearTimeout(chat.listTimer); clearTimeout(chat.openTimer); return; }
+  loadChats(); if(chat.id) pollChat();
+});
+
+function setTab(status){
+  chat.status = status;
+  $("tabOpen").setAttribute("aria-selected", String(status === "open"));
+  $("tabClosed").setAttribute("aria-selected", String(status === "closed"));
+  loadChats();
+}
+$("tabOpen").addEventListener("click", () => setTab("open"));
+$("tabClosed").addEventListener("click", () => setTab("closed"));
+
+async function loadChats(){
+  clearTimeout(chat.listTimer);
+  if(!chat.on || document.hidden) return;
+  try{
+    const { ok, data } = await api(`/api/admin/chats?status=${chat.status}`);
+    if(ok) renderChats(data);
+  }catch(e){ if(e.message === "reauth") return; }
+  if(chat.on) chat.listTimer = setTimeout(loadChats, CHAT_LIST_MS);
+}
+
+function renderChats(data){
+  const t = data.totals || {};
+  chat.unread = t.unread || 0;
+  $("chatCount").textContent = `${t.open || 0} đang mở${chat.unread ? ` · ${chat.unread} tin chưa đọc` : ""}`;
+  document.title = chat.unread ? `(${chat.unread}) ${BASE_TITLE}` : BASE_TITLE;
+  $("tabClosed").textContent = `Đã đóng${t.closed ? ` (${t.closed})` : ""}`;
+  const ul = $("convs");
+  if(!data.chats.length){
+    ul.replaceChildren(h("li.adm-msg", { text: chat.status === "open" ? "Chưa có khách nào nhắn." : "Chưa có cuộc trò chuyện nào đã đóng." }));
+    return;
+  }
+  ul.replaceChildren(...data.chats.map(c => h("li", null,
+    h("button", { type: "button", "aria-current": c.id === chat.id ? "true" : null, onclick: () => openChat(c.id) },
+      h("span.n", null, c.name, c.unread ? h("span.adm-badge.num", { text: String(c.unread), "aria-label": `${c.unread} tin chưa đọc` }) : null),
+      h("span.e", { text: (c.lastFrom === "owner" ? "Bạn: " : "") + c.preview }),
+      h("span.k", { text: `${vnTime(c.lastAt)}${c.accountEmail ? " · có tài khoản" : ""}${c.contact ? " · " + c.contact : ""}` }),
+    ))));
+}
+
+async function openChat(id){
+  chat.id = id; chat.lastId = 0; clearTimeout(chat.openTimer);
+  history.replaceState(null, "", `#tro-chuyen-${id}`);
+  document.querySelectorAll("#convs button").forEach(b => b.toggleAttribute("aria-current", false));
+  const box = $("thread");
+  box.replaceChildren(h("p.adm-msg", { text: "Đang tải…" }));
+  let res;
+  try{ res = await api(`/api/admin/chat?id=${id}`); }catch(e){ return; }
+  if(chat.id !== id) return;
+  if(!res.ok){ box.replaceChildren(h("p.adm-msg", { text: res.data.error || "Không mở được cuộc trò chuyện." })); return; }
+  const c = res.data.chat;
+  const who = [c.contact, c.account ? `Tài khoản: ${c.account.email}` : "Khách vãng lai (chưa đăng nhập)", `Bắt đầu ${vnTime(c.createdAt)}`].filter(Boolean).join(" · ");
+  const log = h("div.adm-log-chat", { id: "chatLog", role: "log", "aria-live": "polite" });
+  const ta = h("textarea", { id: "chatReply", rows: "3", maxlength: "1000", placeholder: "Nhập câu trả lời… (Enter để gửi, Shift + Enter để xuống dòng)", "aria-label": "Câu trả lời" });
+  const st = h("p.form-status", { role: "status" });
+  const closeBtn = h("button.btn.sm.line", { type: "button", id: "chatCloseBtn", text: c.closed ? "Mở lại cuộc trò chuyện" : "Đóng cuộc trò chuyện", onclick: () => toggleClosed(c) });
+  const form = h("form.adm-reply", { onsubmit: e => { e.preventDefault(); sendReply(ta, st); } },
+    ta, h("div.adm-reply-row", null, h("button.btn.sm", { type: "submit", text: "Gửi trả lời" }), closeBtn), st);
+  ta.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendReply(ta, st); } });
+  box.replaceChildren(
+    h("div.adm-head", null, h("h2", { text: c.name }), h("p.adm-sub", { text: who })),
+    log, h("p.adm-seen", { id: "chatSeen" }), form,
+  );
+  chat.customerReadId = c.customerReadId; chat.lastOwnerId = 0;
+  trackOwner(res.data.messages);
+  addChatMessages(res.data.messages);
+  ta.focus();
+  loadChats();
+  chat.openTimer = setTimeout(pollChat, CHAT_OPEN_MS);
+}
+
+function addChatMessages(list){
+  const log = $("chatLog");
+  if(!log) return;
+  for(const m of list){
+    if(m.id <= chat.lastId) continue;
+    log.append(h(`div.adm-bubble.${m.from === "owner" ? "me" : "them"}`, null,
+      h("p", { text: m.body }),
+      h("span", { text: `${m.from === "owner" ? "Bạn" : "Khách"} · ${vnTime(m.at)}` })));
+    chat.lastId = m.id;
+  }
+  if(list.length) log.scrollTop = log.scrollHeight;
+  const seen = $("chatSeen");
+  if(seen) seen.textContent = chat.lastOwnerId && chat.customerReadId >= chat.lastOwnerId ? "Khách đã xem tin của bạn." : "";
+}
+
+async function pollChat(){
+  clearTimeout(chat.openTimer);
+  if(!chat.on || !chat.id || document.hidden) return;
+  const id = chat.id;
+  try{
+    const { ok, data } = await api(`/api/admin/chat?id=${id}&after=${chat.lastId}`);
+    if(ok && chat.id === id){
+      chat.customerReadId = data.chat.customerReadId;
+      trackOwner(data.messages);
+      addChatMessages(data.messages);
+    }
+  }catch(e){ if(e.message === "reauth") return; }
+  if(chat.on && chat.id === id) chat.openTimer = setTimeout(pollChat, CHAT_OPEN_MS);
+}
+function trackOwner(list){ for(const m of list) if(m.from === "owner") chat.lastOwnerId = Math.max(chat.lastOwnerId || 0, m.id); }
+
+async function sendReply(ta, st){
+  const message = ta.value.trim();
+  if(!message || chat.sending) return;
+  chat.sending = true; st.textContent = ""; st.className = "form-status";
+  try{
+    const { ok, data } = await api("/api/admin/chat-reply", { id: chat.id, message });
+    if(!ok){ st.textContent = data.error || "Chưa gửi được."; st.className = "form-status err"; return; }
+    ta.value = "";
+    trackOwner([data.message]);
+    addChatMessages([data.message]);
+    loadChats();
+  }catch(e){ if(e.message !== "reauth"){ st.textContent = "Không kết nối được. Vui lòng thử lại."; st.className = "form-status err"; } }
+  finally{ chat.sending = false; ta.focus(); }
+}
+
+async function toggleClosed(c){
+  const closed = !c.closed;
+  try{
+    const { ok, data } = await api("/api/admin/chat-close", { id: c.id, closed });
+    if(!ok){ toast(data.error || "Chưa làm được."); return; }
+    c.closed = closed;
+    $("chatCloseBtn").textContent = closed ? "Mở lại cuộc trò chuyện" : "Đóng cuộc trò chuyện";
+    toast(closed ? "Đã đóng. Khách nhắn tiếp thì cuộc trò chuyện tự mở lại." : "Đã mở lại cuộc trò chuyện.");
+    loadChats();
+  }catch{}
 }
 
 start();

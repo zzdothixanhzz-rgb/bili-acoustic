@@ -2,7 +2,8 @@
 // Bili Acoustic — Worker cho /api/*
 // Mọi đường dẫn khác do Cloudflare phục vụ thẳng từ dist/ (xem wrangler.jsonc).
 // /api/auth/* (tài khoản khách: đăng ký, đăng nhập, đăng xuất, sản phẩm đã mua) nằm ở worker/auth.js.
-// /api/admin/* (chỉ chủ trang: xem khách, cấp / thu hồi sản phẩm, link đặt lại mật khẩu) ở worker/admin.js.
+// /api/admin/* (chỉ chủ trang: xem khách, cấp / thu hồi sản phẩm, link đặt lại mật khẩu, trả lời trò chuyện) ở worker/admin.js.
+// /api/chat/* (khách trò chuyện trực tiếp trong khung "Cần tư vấn trực tiếp?") ở worker/chat.js.
 //
 // Secret (Cloudflare → Settings → Variables and Secrets, hoặc .dev.vars khi chạy local):
 //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, CONTACT_TO_EMAIL, TURNSTILE_SITE_KEY
@@ -12,6 +13,7 @@
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { handleAuth } from "./auth.js";
 import { handleAdmin } from "./admin.js";
+import { handleChat } from "./chat.js";
 
 const MAX_BODY_BYTES = 10 * 1024;
 const FROM_ADDRESS = "Bili Acoustic <onboarding@resend.dev>";
@@ -39,7 +41,7 @@ const MSG = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
@@ -50,6 +52,7 @@ export default {
       }
       if (url.pathname.startsWith("/api/auth/")) return await handleAuth(request, env, url);
       if (url.pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url);
+      if (url.pathname.startsWith("/api/chat/")) return await handleChat(request, env, url, ctx);
       if (url.pathname === "/api/contact") {
         if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
         return await handleContact(request, env, url);

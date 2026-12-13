@@ -12,6 +12,10 @@
 //   site_owners      — email của chủ trang. KHÔNG có API nào ghi vào bảng này; chủ trang tự
 //                      thêm trong D1 Console (xem docs/TAI_KHOAN_KHACH.md).
 //   admin_log        — nhật ký mọi thao tác của chủ trang (cấp, thu hồi, tạo link đặt lại).
+//   chat_conversations, chat_messages — trò chuyện trực tiếp trong khung "Cần tư vấn trực tiếp?"
+//                      (worker/chat.js). Khách vãng lai giữ cuộc trò chuyện bằng mã ngẫu nhiên trong
+//                      trình duyệt; CSDL chỉ lưu SHA-256 của mã. Khách đã đăng nhập gắn thêm user_id.
+//   chat_owner_seen  — lần cuối chủ trang mở hộp tin nhắn, để khách thấy "đang trực tuyến".
 // =========================================================================
 
 let ready = false;
@@ -74,6 +78,34 @@ export async function ensureSchema(db) {
       action TEXT NOT NULL,
       user_id INTEGER,
       detail TEXT NOT NULL DEFAULT ''
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS chat_conversations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token_hash TEXT NOT NULL UNIQUE,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      name TEXT NOT NULL,
+      contact TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      last_at INTEGER NOT NULL,
+      last_from TEXT NOT NULL,
+      owner_read_id INTEGER NOT NULL DEFAULT 0,
+      customer_read_id INTEGER NOT NULL DEFAULT 0,
+      closed_at INTEGER,
+      notified_at INTEGER
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS chat_conv_user ON chat_conversations(user_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS chat_conv_last ON chat_conversations(last_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conv_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('customer', 'owner')),
+      body TEXT NOT NULL,
+      at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS chat_msg_conv ON chat_messages(conv_id, id)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS chat_owner_seen (
+      email TEXT PRIMARY KEY,
+      at INTEGER NOT NULL
     )`),
   ]);
   ready = true;

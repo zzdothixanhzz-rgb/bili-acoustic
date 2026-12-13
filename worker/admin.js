@@ -10,6 +10,10 @@
 //   GET  /api/admin/bundles          → bộ tài liệu (.zip) đang có trong kho riêng R2, theo sản phẩm
 //   POST /api/admin/bundle?item=<id> → thân là file .zip (tên file gốc ở header X-File-Name);
 //                                      tải lên hoặc thay bộ tài liệu của sản phẩm đó (worker/files.js)
+//   GET  /api/admin/chats?status=    → các cuộc trò chuyện với khách (worker/chat.js)
+//   GET  /api/admin/chat?id=&after=  → tin nhắn của một cuộc trò chuyện
+//   POST /api/admin/chat-reply       → { id, message } trả lời khách
+//   POST /api/admin/chat-close       → { id, closed } đóng / mở lại cuộc trò chuyện
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -24,8 +28,9 @@ import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
 import { ITEMS, METHODS } from "./catalog.js";
 import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
+import { adminChats, adminChat, adminChatReply, adminChatClose } from "./chat.js";
 
-const MAX_BODY = 4 * 1024;
+const MAX_BODY = 6 * 1024;
 const OWNER_FRESH_MS = 12 * 3600 * 1000;
 const RESET_HOURS = 24;
 
@@ -49,7 +54,8 @@ const MSG = {
   notZip: "File này không phải file .zip. Vui lòng chọn đúng file .zip.",
 };
 
-const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST" };
+const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
+  chats: "GET", chat: "GET", "chat-reply": "POST", "chat-close": "POST" };
 
 export async function handleAdmin(request, env, url) {
   const route = url.pathname.slice("/api/admin/".length);
@@ -71,6 +77,8 @@ export async function handleAdmin(request, env, url) {
   if (route === "customers") return customers(env, url);
   if (route === "customer") return customer(env, url);
   if (route === "bundles") return bundles(env);
+  if (route === "chats") return adminChats(env, url, owner);
+  if (route === "chat") return adminChat(env, url, owner);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
@@ -84,6 +92,8 @@ export async function handleAdmin(request, env, url) {
 
   if (route === "grant") return grant(env, owner, body);
   if (route === "revoke") return revoke(env, owner, body);
+  if (route === "chat-reply") return adminChatReply(env, owner, body);
+  if (route === "chat-close") return adminChatClose(env, owner, body);
   return resetLink(env, owner, body, url);
 }
 

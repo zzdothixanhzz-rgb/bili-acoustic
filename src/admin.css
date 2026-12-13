@@ -62,3 +62,35 @@
 .adm-files .st{display:block; margin-top:4px; font-size:12px; color:var(--ash)}
 .adm-files .st.err{color:#e58e7a}
 .adm-files .st.ok{color:var(--champagne)}
+
+/* Trò chuyện trực tiếp với khách */
+.adm-chat{display:grid; gap:12px; margin-bottom:48px; padding-bottom:40px; border-bottom:1px solid var(--rule)}
+.adm-chat-top{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:12px}
+.adm-chat h2{font-size:28px; font-weight:500}
+.adm-chat .adm-note b{color:var(--ivory); font-weight:500}
+.adm-tabs{display:flex; gap:6px}
+.adm-tabs button{background:none; border:1px solid var(--rule); color:var(--stone); font-size:13px; padding:6px 14px; border-radius:1px}
+.adm-tabs button[aria-selected="true"]{border-color:var(--gold); color:var(--champagne)}
+.adm-chat-grid{margin-top:8px}
+.adm-convs{max-height:560px}
+.adm-convs .n{display:flex; align-items:center; gap:8px}
+.adm-convs .e{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.adm-badge{min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#d4543f; color:#fff; font:600 11px/20px var(--f-sans); text-align:center}
+.adm-thread{display:grid; gap:12px; min-width:0}
+.adm-log-chat{display:flex; flex-direction:column; gap:10px; height:min(440px, 55vh); overflow-y:auto; padding:14px; background:var(--ink); border:1px solid var(--rule); overscroll-behavior:contain}
+.adm-bubble{max-width:78%; display:grid; gap:3px}
+.adm-bubble p{margin:0; padding:9px 13px; font-size:14px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere}
+.adm-bubble span{font-size:11.5px; color:var(--ash)}
+.adm-bubble.them{align-self:flex-start}
+.adm-bubble.them p{background:var(--panel-2); border:1px solid var(--rule)}
+.adm-bubble.me{align-self:flex-end; text-align:right}
+.adm-bubble.me p{background:rgba(201,163,90,.16); border:1px solid var(--rule-gold); text-align:left}
+.adm-seen{font-size:12px; color:var(--ash); text-align:right}
+.adm-seen:empty{display:none}
+.adm-reply{display:grid; gap:10px}
+.adm-reply textarea{width:100%; min-width:0; font:400 15px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:10px 14px; resize:vertical}
+.adm-reply textarea:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,163,90,.14)}
+.adm-reply-row{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between}
+.adm-reply .form-status{margin:0; font-size:13.5px; color:var(--stone)}
+.adm-reply .form-status:empty{display:none}
+.adm-reply .form-status.err{color:#e08f80}

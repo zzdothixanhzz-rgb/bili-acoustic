@@ -7,6 +7,7 @@
 import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL, PREVIEW_PAGES } from "./data.js";
 import { initContactForm } from "./contact.js";
 import { initAccount } from "./account.js";
+import { initChat } from "./chat.js";
 
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const $ = s => document.querySelector(s);
@@ -136,7 +137,7 @@ document.addEventListener("click", e => {
 function openCart(o){ $("#drawer").hidden=!o; $("#scrim").hidden=!o; if(o) $("#closeCart").focus(); }
 $("#cartBtn").onclick=()=>openCart(true); $("#closeCart").onclick=()=>openCart(false); $("#scrim").onclick=()=>openCart(false);
 $("#checkout").onclick=()=>{ $("#checkoutNote").hidden=false; };
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); $("#chatbox").hidden=true; } });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); chat.close(); } });
 
 /* ---------- document reader ---------- */
 let rdObs, rdLast;
@@ -167,7 +168,6 @@ $("#rdPages").addEventListener("click", e => {
 document.addEventListener("click", e => { const r = e.target.closest("[data-read-doc]"); if(r) openReader(r.dataset.readDoc); });
 $("#menuBtn").onclick=()=>{ const n=$("#nav"); n.classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", n.classList.contains("open")); };
 $("#nav").addEventListener("click", e => { if(e.target.tagName==="A") $("#nav").classList.remove("open"); });
-$("#fab").onclick=()=>{ const c=$("#chatbox"); c.hidden=!c.hidden; $("#fab").setAttribute("aria-expanded", !c.hidden); };
 
 /* ---------- showroom hotspots ---------- */
 const LABEL = k => k==="all" ? "Bàn trưng bày" : k==="desk" ? "Quầy tư vấn" : "Quầy "+CATS[k].name;
@@ -195,4 +195,5 @@ function choose(cat, scroll=true){
 renderChips(); renderDocs(); renderCart();
 initContactForm();
 initAccount({ toast });
+const chat = initChat();
 routeArticle();

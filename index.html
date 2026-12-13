@@ -222,14 +222,33 @@
   <p class="note" id="checkoutNote" hidden>Đây là trang mẫu nên chưa nối cổng thanh toán. Khi làm thật, bước này sẽ tạo mã đơn và mã QR chuyển khoản.</p>
 </aside>
 
-<button class="fab" id="fab" aria-label="Cần tư vấn trực tiếp?" aria-expanded="false">
+<button class="fab" id="fab" aria-label="Cần tư vấn trực tiếp?" aria-expanded="false" aria-controls="chatbox">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>
+  <span class="fab-dot num" id="fabDot" hidden></span>
 </button>
-<div class="chatbox" id="chatbox" hidden>
-  <h3>Cần tư vấn trực tiếp?</h3>
-  <p>Nhắn hoặc gọi, bên mình trả lời trong giờ làm việc.</p>
-  <div class="ln"><span>Zalo</span><span class="ph">0328 225 886</span></div>
-  <div class="ln"><span>Email</span><span class="ph">zzdothixanhzz@gmail.com</span></div>
+<div class="chatbox" id="chatbox" hidden role="dialog" aria-labelledby="cbTitle">
+  <div class="cb-head">
+    <h3 id="cbTitle">Cần tư vấn trực tiếp?</h3>
+    <button class="icon-btn cb-close" id="cbClose" type="button" aria-label="Đóng khung trò chuyện">✕</button>
+  </div>
+  <p class="cb-status" id="cbStatus"><i class="cb-led" aria-hidden="true"></i><span id="cbStatusText">Nhắn ngay tại đây, bên mình trả lời trong giờ làm việc.</span></p>
+  <div class="cb-log" id="cbLog" role="log" aria-live="polite" hidden></div>
+  <form class="cb-start" id="cbStart" novalidate>
+    <input id="cb-name" name="name" type="text" maxlength="80" autocomplete="name" placeholder="Tên của bạn" aria-label="Tên của bạn" required>
+    <input id="cb-contact" name="contact" type="text" maxlength="120" autocomplete="tel" placeholder="Số điện thoại hoặc email (tuỳ chọn)" aria-label="Số điện thoại hoặc email, tuỳ chọn">
+    <div class="hp" aria-hidden="true"><input id="cb-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <textarea id="cb-first" name="message" rows="3" maxlength="1000" placeholder="Bạn cần tư vấn gì?" aria-label="Tin nhắn" required></textarea>
+    <button class="btn sm" type="submit">Bắt đầu trò chuyện</button>
+  </form>
+  <form class="cb-send" id="cbSend" novalidate hidden>
+    <textarea id="cb-msg" name="message" rows="1" maxlength="1000" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn"></textarea>
+    <button class="btn sm" type="submit" aria-label="Gửi tin nhắn">Gửi</button>
+  </form>
+  <p class="cb-err" id="cbErr" role="alert"></p>
+  <div class="cb-alt">
+    <div class="ln"><span>Zalo</span><span class="ph">0328 225 886</span></div>
+    <div class="ln"><span>Email</span><span class="ph">zzdothixanhzz@gmail.com</span></div>
+  </div>
 </div>
 <div class="tip" id="tip" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
