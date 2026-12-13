@@ -94,3 +94,10 @@
 .adm-reply .form-status{margin:0; font-size:13.5px; color:var(--stone)}
 .adm-reply .form-status:empty{display:none}
 .adm-reply .form-status.err{color:#e08f80}
+
+/* App Bili_Acoustics trên điện thoại: cài app + bật thông báo */
+.adm-app{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; margin:12px 0 4px; padding:14px 16px; background:var(--panel); border:1px solid var(--rule-gold)}
+.adm-app-text{display:grid; gap:2px; min-width:0; font-size:13.5px; color:var(--stone)}
+.adm-app-text b{color:var(--ivory); font-weight:500}
+.adm-app-btns{display:flex; flex-wrap:wrap; gap:8px}
+@media (max-width: 560px){ .adm-app-btns{width:100%} .adm-app-btns .btn{flex:1 1 auto} }

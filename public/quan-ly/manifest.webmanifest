@@ -1,0 +1,17 @@
+{
+  "id": "/quan-ly/",
+  "name": "Bili_Acoustics",
+  "short_name": "Bili_Acoustics",
+  "description": "Quản lý khách và trả lời tin nhắn trò chuyện của Bili Acoustic.",
+  "lang": "vi",
+  "start_url": "/quan-ly/",
+  "scope": "/quan-ly/",
+  "display": "standalone",
+  "background_color": "#0b0a09",
+  "theme_color": "#0b0a09",
+  "icons": [
+    { "src": "/quan-ly/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/quan-ly/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/quan-ly/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

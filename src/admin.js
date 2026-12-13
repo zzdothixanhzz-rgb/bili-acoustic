@@ -56,7 +56,7 @@ async function start(){
   catalog = me.data.items; methods = me.data.methods;
   $("who").textContent = me.data.owner.email; $("who").hidden = false; $("logout").hidden = false;
   $("app").hidden = false; $("files").hidden = false; $("tro-chuyen").hidden = false;
-  loadPeople(); loadFiles(); chatStart();
+  loadPeople(); loadFiles(); chatStart(); appPanel();
 }
 
 function showGate(note){
@@ -420,5 +420,133 @@ async function toggleClosed(c){
     loadChats();
   }catch{}
 }
+
+/* ---------- app Bili_Acoustics trên điện thoại: cài lên màn hình chính + thông báo đẩy ---------- */
+// Service worker public/quan-ly/sw.js (phạm vi /quan-ly/). Worker gửi thông báo khi khách nhắn (worker/push.js).
+const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installEvt = null, swReg = null;
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("/quan-ly/sw.js", { scope: "/quan-ly/" }).then(r => { swReg = r; }).catch(() => {});
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d = e.data || {};
+    if(!chat.on) return;
+    if(d.type === "push"){ loadChats(); if(chat.id) pollChat(); }
+    if(d.type === "open") openFromUrl(d.url);
+  });
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(!$("appPanel").hidden) appPanel(); });
+window.addEventListener("appinstalled", () => { installEvt = null; toast("Đã cài app Bili_Acoustics."); appPanel(); });
+window.addEventListener("hashchange", () => openFromUrl(location.href));
+
+function openFromUrl(u){
+  const m = /#tro-chuyen-(\d+)$/.exec(u || "");
+  if(!chat.on) return;
+  $("tro-chuyen").scrollIntoView({ block: "start" });
+  if(m) openChat(Number(m[1]));
+}
+
+function deviceLabel(){
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? "Android" : isIOS ? "iPhone/iPad" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "Máy khác";
+  return `${os}${standalone() ? " · app" : " · trình duyệt"}`;
+}
+
+const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
+const sameKey = (buf, k) => { if(!buf) return false; const a = new Uint8Array(buf), b = keyBytes(k); return a.length === b.length && a.every((x, i) => x === b[i]); };
+
+async function currentSub(){
+  if(!pushOK) return null;
+  const reg = swReg || await navigator.serviceWorker.getRegistration("/quan-ly/");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+function show(ids){ for(const id of ["appInstall", "pushOn", "pushTest", "pushOff"]) $(id).hidden = !ids.includes(id); }
+
+async function appPanel(){
+  $("appPanel").hidden = false;
+  const say = t => { $("appState").textContent = t; };
+  const btns = [];
+  if(installEvt && !standalone()) btns.push("appInstall");
+  if(!pushOK){
+    say(isIOS && !standalone()
+      ? "Trên iPhone: mở trang này bằng Safari, bấm Chia sẻ → Thêm vào MH chính, rồi bật thông báo trong app."
+      : "Trình duyệt này không nhận được thông báo đẩy. Trên Android, hãy mở trang này bằng Chrome.");
+    show(btns); return;
+  }
+  let info = null;
+  try{ const r = await api("/api/admin/push"); if(r.ok) info = r.data; }catch{ return; }
+  const sub = await currentSub().catch(() => null);
+  if(Notification.permission === "denied"){
+    say("Bạn đã chặn thông báo cho trang này. Mở cài đặt thông báo của app (hoặc của Chrome) để cho phép lại.");
+    show(btns); return;
+  }
+  if(sub && info && Notification.permission === "granted"){
+    // Giữ máy chủ đồng bộ: gửi lại thông tin máy này (không tạo trùng).
+    if(!sameKey(sub.options && sub.options.applicationServerKey, info.publicKey)){ await sub.unsubscribe().catch(() => {}); return appPanel(); }
+    await api("/api/admin/push-subscribe", { ...sub.toJSON(), label: deviceLabel() }).catch(() => {});
+    say(`Máy này đang nhận thông báo khi khách nhắn.${info.devices > 1 ? ` Tổng ${info.devices} máy đang bật.` : ""}`);
+    show([...btns, "pushTest", "pushOff"]); return;
+  }
+  say(standalone() || !installEvt
+    ? "Bật thông báo để điện thoại báo ngay khi khách nhắn, kể cả lúc app đang đóng."
+    : "Cài app lên màn hình chính, rồi mở app và bật thông báo.");
+  show([...btns, "pushOn"]);
+}
+
+$("appInstall").addEventListener("click", async () => {
+  if(!installEvt) return;
+  installEvt.prompt();
+  const { outcome } = await installEvt.userChoice.catch(() => ({}));
+  if(outcome === "accepted") installEvt = null;
+  appPanel();
+});
+
+$("pushOn").addEventListener("click", async () => {
+  const btn = $("pushOn"); btn.disabled = true;
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){ toast("Chưa được phép hiện thông báo."); return appPanel(); }
+    const r = await api("/api/admin/push");
+    if(!r.ok){ toast(r.data.error || "Chưa bật được thông báo."); return; }
+    const reg = swReg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(sub && !sameKey(sub.options.applicationServerKey, r.data.publicKey)){ await sub.unsubscribe(); sub = null; }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(r.data.publicKey) });
+    const s = await api("/api/admin/push-subscribe", { ...sub.toJSON(), label: deviceLabel() });
+    if(!s.ok){ toast(s.data.error || "Chưa bật được thông báo."); return; }
+    toast("Đã bật thông báo trên máy này.");
+    appPanel();
+  }catch(e){
+    if(e.message === "reauth") return;
+    // AbortError = trình duyệt không đăng ký được với dịch vụ đẩy (trên Android: thiếu / tắt Google Play services).
+    $("appState").textContent = e.name === "AbortError"
+      ? "Chrome chưa đăng ký được với dịch vụ thông báo của Google. Kiểm tra máy đã có và đã bật Google Play services, đang có mạng, rồi thử lại."
+      : "Chưa bật được thông báo. Kiểm tra mạng rồi thử lại.";
+  }
+  finally{ btn.disabled = false; }
+});
+
+$("pushTest").addEventListener("click", async () => {
+  const btn = $("pushTest"); btn.disabled = true;
+  try{
+    const { ok, data } = await api("/api/admin/push-test", {});
+    if(!ok) toast(data.error || "Chưa gửi được.");
+    else toast(data.sent ? `Đã gửi tới ${data.sent} máy. Thông báo sẽ hiện trong vài giây.` : "Không gửi được tới máy nào. Hãy tắt rồi bật lại thông báo.");
+  }catch{}
+  finally{ btn.disabled = false; }
+});
+
+$("pushOff").addEventListener("click", async () => {
+  const sub = await currentSub().catch(() => null);
+  if(sub){
+    await api("/api/admin/push-unsubscribe", { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+  }
+  toast("Đã tắt thông báo trên máy này.");
+  appPanel();
+});
 
 start();

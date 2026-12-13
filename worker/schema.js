@@ -16,6 +16,8 @@
 //                      (worker/chat.js). Khách vãng lai giữ cuộc trò chuyện bằng mã ngẫu nhiên trong
 //                      trình duyệt; CSDL chỉ lưu SHA-256 của mã. Khách đã đăng nhập gắn thêm user_id.
 //   chat_owner_seen  — lần cuối chủ trang mở hộp tin nhắn, để khách thấy "đang trực tuyến".
+//   push_vapid       — cặp khoá VAPID của trang (một dòng), Worker tự tạo lần đầu (worker/push.js).
+//   push_subscriptions — mỗi máy chủ trang đã bật thông báo app Bili_Acoustics một dòng.
 // =========================================================================
 
 let ready = false;
@@ -107,6 +109,24 @@ export async function ensureSchema(db) {
       email TEXT PRIMARY KEY,
       at INTEGER NOT NULL
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS push_vapid (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      public_key TEXT NOT NULL,
+      private_jwk TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_email TEXT NOT NULL,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      last_ok_at INTEGER,
+      fail_count INTEGER NOT NULL DEFAULT 0
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS push_sub_owner ON push_subscriptions(owner_email)`),
   ]);
   ready = true;
 }
