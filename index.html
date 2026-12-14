@@ -283,8 +283,22 @@
   </form>
   <p class="cb-err" id="cbErr" role="alert"></p>
   <div class="cb-alt">
-    <div class="ln"><span>Zalo</span><span class="ph">0328 225 886</span></div>
-    <div class="ln"><span>Email</span><span class="ph">zzdothixanhzz@gmail.com</span></div>
+    <div class="cb-alt-btns" role="group" aria-label="Liên hệ khác">
+      <button class="cb-alt-btn" id="cbZaloBtn" type="button" aria-expanded="false" aria-controls="cbZalo">Zalo</button>
+      <button class="cb-alt-btn" id="cbMailBtn" type="button" aria-expanded="false" aria-controls="cbMail">Gmail</button>
+    </div>
+    <div class="cb-pop cb-zalo" id="cbZalo" hidden>
+      <img src="/zalo-qr.png" width="400" height="500" alt="Mã QR Zalo của Bili Acoustic, số 0328 225 886" loading="lazy" decoding="async">
+      <p>Mở Zalo, chọn quét mã QR rồi quét mã này để kết bạn.</p>
+      <a class="btn sm line" href="https://zalo.me/0328225886" target="_blank" rel="noopener">Mở Zalo</a>
+    </div>
+    <div class="cb-pop cb-mail" id="cbMail" hidden>
+      <span class="ph">zzdothixanhzz@gmail.com</span>
+      <div class="cb-pop-acts">
+        <a class="btn sm" id="cbMailGo" href="mailto:zzdothixanhzz@gmail.com" target="_blank" rel="noopener">Soạn thư</a>
+        <button class="btn sm line" id="cbMailCopy" type="button">Chép địa chỉ</button>
+      </div>
+    </div>
   </div>
 </div>
 <div class="tip" id="tip" hidden></div>

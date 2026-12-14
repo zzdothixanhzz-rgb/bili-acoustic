@@ -15,6 +15,7 @@ export function initChat(){
   const startForm = $("cbStart"), sendForm = $("cbSend"), err = $("cbErr");
   const statusText = $("cbStatusText"), statusEl = $("cbStatus"), input = $("cb-msg");
   if(!box || !fab) return { close(){} };
+  initAlt($);
 
   let token = null;
   try{ token = localStorage.getItem(KEY); }catch{}
@@ -172,4 +173,30 @@ export function initChat(){
 
   if(token) poll();
   return { close(){ if(!box.hidden) open(false); } };
+}
+
+// Hai nút gọn "Zalo" và "Gmail" dưới khung chat: bấm để mở/đóng phần mã QR Zalo hoặc địa chỉ Gmail.
+// Trên điện thoại "Soạn thư" mở app thư (mailto:, Android thường là Gmail); trên máy tính mở trang soạn thư Gmail.
+function initAlt($){
+  const pairs = [[$("cbZaloBtn"), $("cbZalo")], [$("cbMailBtn"), $("cbMail")]].filter(([b, p]) => b && p);
+  for(const [btn, pop] of pairs){
+    btn.addEventListener("click", () => {
+      const show = pop.hidden;
+      for(const [b, p] of pairs){ p.hidden = true; b.setAttribute("aria-expanded", "false"); }
+      pop.hidden = !show; btn.setAttribute("aria-expanded", String(show));
+      if(show) requestAnimationFrame(() => pop.scrollIntoView({ block: "nearest" }));
+    });
+  }
+  const go = $("cbMailGo"), copy = $("cbMailCopy");
+  if(go){
+    const to = go.href.replace(/^mailto:/, "");
+    const touch = matchMedia("(pointer: coarse)").matches;
+    if(touch) go.removeAttribute("target");
+    else go.href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to);
+    if(copy) copy.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText(to); copy.textContent = "Đã chép"; }
+      catch{ const r = document.createRange(); r.selectNodeContents($("cbMail").querySelector(".ph")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Bấm giữ để chép"; }
+      setTimeout(() => { copy.textContent = "Chép địa chỉ"; }, 2200);
+    });
+  }
 }
