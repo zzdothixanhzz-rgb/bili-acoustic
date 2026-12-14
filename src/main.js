@@ -96,7 +96,7 @@ $("#q2").addEventListener("keydown", e => { if(e.key==="Enter") e.target.blur();
 /* ---------- phone docs bar: sticky search + counter picker ---------- */
 function renderDocCat(){
   const order=["all","aut","loa","fix","thd","data"], cur = filter==="news" ? "all" : filter;
-  $("#docCat").innerHTML = order.map(c => `<option value="${c}"${c===cur?" selected":""}>${c==="all"?"Tất cả quầy":"Quầy "+CATS[c].name} (${c==="all"?DOCS.length:counts(c)})</option>`).join("");
+  $("#docCat").innerHTML = order.map(c => `<option value="${c}"${c===cur?" selected":""}>${c==="all"?"Tất cả quầy":CATS[c].name} (${c==="all"?DOCS.length:counts(c)})</option>`).join("");
 }
 $("#docCat").addEventListener("change", e => { choose(e.target.value, false); toListTop(); });
 /* When the bar is stuck to the top, bring the first result into view after a change. */
