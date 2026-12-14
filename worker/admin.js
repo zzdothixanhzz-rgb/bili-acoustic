@@ -18,6 +18,9 @@
 //   POST /api/admin/push-subscribe   → { endpoint, keys: { p256dh, auth }, label } bật thông báo cho máy này
 //   POST /api/admin/push-unsubscribe → { endpoint } tắt thông báo cho máy này
 //   POST /api/admin/push-test        → gửi thông báo thử tới mọi máy của chủ trang (worker/push.js)
+//   GET  /api/admin/orders?status=&q= → đơn hàng (mặc định đơn chờ thanh toán), worker/orders.js
+//   POST /api/admin/order-paid       → { code, note } đã nhận tiền: cấp mọi sản phẩm trong đơn
+//   POST /api/admin/order-cancel     → { code, reason } huỷ đơn
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -34,6 +37,7 @@ import { ITEMS, METHODS } from "./catalog.js";
 import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
 import { adminChats, adminChat, adminChatReply, adminChatClose } from "./chat.js";
 import { getVapid, validEndpoint, pushToOwners } from "./push.js";
+import { adminOrders, markPaid, adminCancel } from "./orders.js";
 
 const MAX_BODY = 6 * 1024;
 const OWNER_FRESH_MS = 12 * 3600 * 1000;
@@ -61,7 +65,8 @@ const MSG = {
   manySubs: "Đã có 20 máy bật thông báo. Tắt bớt trên máy cũ rồi bật lại.",
 };
 
-const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
+const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", orders: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
+  "order-paid": "POST", "order-cancel": "POST",
   chats: "GET", chat: "GET", "chat-reply": "POST", "chat-close": "POST",
   push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST" };
 
@@ -88,6 +93,7 @@ export async function handleAdmin(request, env, url) {
   if (route === "chats") return adminChats(env, url, owner);
   if (route === "chat") return adminChat(env, url, owner);
   if (route === "push") return pushInfo(env, owner);
+  if (route === "orders") return adminOrders(env, url);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
@@ -106,6 +112,8 @@ export async function handleAdmin(request, env, url) {
   if (route === "push-subscribe") return pushSubscribe(env, owner, body);
   if (route === "push-unsubscribe") return pushUnsubscribe(env, owner, body);
   if (route === "push-test") return pushTest(env, owner, url);
+  if (route === "order-paid") return markPaid(env, owner, body, log);
+  if (route === "order-cancel") return adminCancel(env, owner, body, log);
   return resetLink(env, owner, body, url);
 }
 

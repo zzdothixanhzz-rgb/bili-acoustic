@@ -9,6 +9,8 @@
 //   POST /api/auth/reset     → { token, password } đặt mật khẩu mới bằng link chủ trang gửi
 //   GET  /api/auth/download?item=<id> → tải bộ tài liệu (.zip) của sản phẩm khách đang có
 //        (kho riêng R2, xem worker/files.js). Kiểm phiên và quyền ở MỖI lần tải.
+//   POST /api/auth/order, GET /api/auth/orders, POST /api/auth/order-cancel
+//        → đơn hàng và thanh toán chuyển khoản của khách (worker/orders.js)
 //
 // Tài khoản khách CHỈ để khách đăng nhập. Không có quyền quản trị, không có API nào
 // cho phép sửa nội dung trang. Nội dung trang chỉ thay đổi qua GitHub của chủ dự án.
@@ -25,6 +27,7 @@
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { listBundles, bundleKey, attachment } from "./files.js";
+import { createOrder, myOrders, cancelMyOrder } from "./orders.js";
 
 const MAX_BODY = 4 * 1024;
 const COOKIE = "__Host-bili_sid";
@@ -72,7 +75,7 @@ const CTRL = /[\u0000-\u001f\u007f]/;
 
 export async function handleAuth(request, env, url) {
   const route = url.pathname.slice("/api/auth/".length);
-  const routes = { me: "GET", purchases: "GET", download: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST" };
+  const routes = { me: "GET", purchases: "GET", download: "GET", orders: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST", order: "POST", "order-cancel": "POST" };
   if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
   if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
@@ -86,6 +89,7 @@ export async function handleAuth(request, env, url) {
   if (route === "me") return me(request, env);
   if (route === "purchases") return purchases(request, env);
   if (route === "download") return download(request, env, url);
+  if (route === "orders") return withSession(request, env, s => myOrders(env, s));
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "logout") return logout(request, env, url);
@@ -100,6 +104,9 @@ export async function handleAuth(request, env, url) {
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: MSG.badType }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: MSG.badType }, 400);
 
+  if (route === "order") return withSession(request, env, s => createOrder(env, s, body));
+  if (route === "order-cancel") return withSession(request, env, s => cancelMyOrder(env, s, body));
+
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   if (route === "signup") return signup(body, env, url, ip);
   if (route === "reset") return reset(body, env, url, ip);
@@ -107,6 +114,12 @@ export async function handleAuth(request, env, url) {
 }
 
 /* ---------- routes ---------- */
+
+async function withSession(request, env, fn) {
+  const s = await sessionInfo(request, env);
+  if (!s) return json({ ok: false, error: MSG.signIn }, 401);
+  return fn(s);
+}
 
 async function me(request, env) {
   const user = await currentUser(request, env);

@@ -18,6 +18,9 @@
 //   chat_owner_seen  — lần cuối chủ trang mở hộp tin nhắn, để khách thấy "đang trực tuyến".
 //   push_vapid       — cặp khoá VAPID của trang (một dòng), Worker tự tạo lần đầu (worker/push.js).
 //   push_subscriptions — mỗi máy chủ trang đã bật thông báo app Bili_Acoustics một dòng.
+//   orders           — đơn khách tạo khi bấm Thanh toán (worker/orders.js). Mã đơn là nội dung
+//                      chuyển khoản. Không xoá dòng: huỷ thì ghi status 'cancelled'. Khi chủ trang
+//                      xác nhận đã nhận tiền, các sản phẩm trong đơn được ghi vào purchases.
 // =========================================================================
 
 let ready = false;
@@ -127,6 +130,20 @@ export async function ensureSchema(db) {
       fail_count INTEGER NOT NULL DEFAULT 0
     )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS push_sub_owner ON push_subscriptions(owner_email)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      items TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL,
+      closed_at INTEGER,
+      closed_by TEXT,
+      note TEXT NOT NULL DEFAULT ''
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at)`),
   ]);
   ready = true;
 }

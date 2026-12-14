@@ -16,6 +16,7 @@ export function initAccount({ toast }){
   const loginBtn = $("loginBtn"), acctBtn = $("acctBtn");
   let user = null, enabled = true, siteKey = null, view = "login", lastFocus = null;
   let widgetId = null, captchaToken = "", busy = false;
+  let afterSignIn = null, payOpener = null;
 
   /* ---------- header buttons ---------- */
   function paintHeader(){
@@ -64,7 +65,7 @@ export function initAccount({ toast }){
       $("acName").textContent = user.name;
       $("acEmail").textContent = user.email;
       $("acSince").textContent = vnDate(user.createdAt);
-      loadOwned();
+      loadOwned(); loadOrders();
     }
     if(v === "signup") prepareCaptcha();
   }
@@ -80,6 +81,7 @@ export function initAccount({ toast }){
   function close(){
     if(box.hidden) return;
     box.hidden = true; document.body.style.overflow = "";
+    $("authWhy").hidden = true;
     lastFocus && lastFocus.focus && lastFocus.focus();
   }
   function focusFirst(){
@@ -163,7 +165,9 @@ export function initAccount({ toast }){
   function signedIn(u, msg){
     user = u; paintHeader();
     loginForm.reset(); signupForm.reset(); resetCaptcha();
+    const next = afterSignIn; afterSignIn = null;
     close(); toast(msg);
+    if(next) next();
   }
 
   function invalid(form, input, text){ input.setAttribute("aria-invalid", "true"); input.focus(); say(form, text, "err"); }
@@ -230,6 +234,33 @@ export function initAccount({ toast }){
     }
   }
 
+  /* ---------- đơn chờ thanh toán (mở lại mã QR, huỷ) ---------- */
+  async function loadOrders(){
+    const wrap = $("acOrdersBox"), list = $("acOrders");
+    try{
+      const r = await fetch("/api/auth/orders", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+      const j = await r.json();
+      if(!r.ok || !j.ok) throw new Error(String(r.status));
+      const pending = j.orders.filter(o => o.status === "pending");
+      wrap.hidden = !pending.length;
+      list.replaceChildren(...pending.map(o => {
+        const li = document.createElement("li");
+        const t = document.createElement("span"); t.className = "t"; t.textContent = o.items.map(i => i.title).join(", ");
+        const m = document.createElement("span"); m.className = "m num"; m.textContent = `${o.code} · ${o.amount.toLocaleString("vi-VN")}₫ · ${vnDate(o.createdAt)}`;
+        li.append(t, m);
+        if(o.pay && payOpener){
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "linkish dl"; b.textContent = "Xem mã QR chuyển khoản";
+          b.addEventListener("click", () => { close(); payOpener(o); });
+          li.append(b);
+        }
+        return li;
+      }));
+    }catch{
+      wrap.hidden = true;
+    }
+  }
+
   /* ---------- đặt lại mật khẩu bằng link chủ trang gửi ---------- */
   function readResetLink(){
     if(!location.hash.startsWith(RESET_HASH)) return;
@@ -261,6 +292,18 @@ export function initAccount({ toast }){
   }));
 
   refresh().then(readResetLink);
+
+  return {
+    getUser: () => user,
+    // Mở hộp đăng nhập kèm lý do; đăng nhập / tạo tài khoản xong thì chạy then().
+    openFor(v, why, then){
+      afterSignIn = then || null;
+      open(v);
+      const el = $("authWhy"); el.textContent = why || ""; el.hidden = !why;
+    },
+    refreshOrders: () => { if(user && !box.hidden && view === "account") loadOrders(); },
+    setPayOpener: fn => { payOpener = fn; },
+  };
 }
 
 function mb(bytes){

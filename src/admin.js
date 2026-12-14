@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const vnDate = ms => new Date(ms).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 const vnTime = ms => new Date(ms).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
-const ACTIONS = { grant: "Cấp", revoke: "Thu hồi", reset_link: "Tạo link đặt lại mật khẩu", reset_used: "Khách đã đặt mật khẩu mới", bundle_upload: "Tải lên bộ tài liệu" };
+const ACTIONS = { grant: "Cấp", revoke: "Thu hồi", reset_link: "Tạo link đặt lại mật khẩu", reset_used: "Khách đã đặt mật khẩu mới", bundle_upload: "Tải lên bộ tài liệu", order_paid: "Xác nhận đã nhận tiền", order_cancel: "Huỷ đơn" };
 const mb = b => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`;
 
 let catalog = [], methods = {}, current = null, searchTimer;
@@ -55,12 +55,12 @@ async function start(){
   }
   catalog = me.data.items; methods = me.data.methods;
   $("who").textContent = me.data.owner.email; $("who").hidden = false; $("logout").hidden = false;
-  $("app").hidden = false; $("files").hidden = false; $("tro-chuyen").hidden = false;
-  loadPeople(); loadFiles(); chatStart(); appPanel();
+  $("app").hidden = false; $("files").hidden = false; $("orders").hidden = false; $("tro-chuyen").hidden = false;
+  loadOrders(); loadPeople(); loadFiles(); chatStart(); appPanel();
 }
 
 function showGate(note){
-  $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("gate").hidden = false;
+  $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("orders").hidden = true; $("gate").hidden = false;
   chatStop();
   $("gateNote").textContent = note || "Trang này chỉ dành cho chủ trang Bili Acoustic.";
   $("g-email").focus();
@@ -87,9 +87,62 @@ document.addEventListener("click", e => {
 });
 $("logout").addEventListener("click", async () => {
   await api("/api/auth/logout", {}).catch(() => {});
-  $("who").hidden = true; $("logout").hidden = true; $("files").hidden = true; current = null;
+  $("who").hidden = true; $("logout").hidden = true; $("files").hidden = true; $("orders").hidden = true; current = null;
   showGate("Bạn đã đăng xuất.");
 });
+
+/* ---------- đơn hàng ---------- */
+const ORDER_STATUS = { pending: "Chờ thanh toán", paid: "Đã nhận tiền", cancelled: "Đã huỷ" };
+let orderTimer;
+async function loadOrders(){
+  const box = $("ordersBody");
+  const q = $("oq").value.trim(), status = $("ostatus").value;
+  let res;
+  try{ res = await api(`/api/admin/orders?status=${status}${q ? "&q=" + encodeURIComponent(q) : ""}`); }catch{ return; }
+  const { ok, data } = res;
+  if(!ok){ box.replaceChildren(h("p.adm-msg", { text: data.error || "Chưa tải được đơn hàng." })); return; }
+  $("ordersCount").textContent = `· ${data.pendingCount} chờ thanh toán`;
+  const warn = $("ordersWarn");
+  if(!data.payReady && !warn) $("ordersNote").after(h("p.adm-note.adm-warn", { id: "ordersWarn", text: "Chưa có tài khoản nhận tiền trong Cloudflare (PAY_BANK_BIN, PAY_BANK_NAME, PAY_ACCOUNT_NO, PAY_ACCOUNT_NAME), nên khách bấm Thanh toán sẽ chưa tạo được đơn. Cách nhập: docs/THANH_TOAN.md." }));
+  if(data.payReady && warn) warn.remove();
+  if(!data.orders.length){ box.replaceChildren(h("p.adm-msg", { text: q ? "Không có đơn khớp từ khoá." : status === "pending" ? "Không có đơn nào chờ thanh toán." : "Chưa có đơn nào." })); return; }
+  box.replaceChildren(h("div.adm-table", null, h("table", null,
+    h("thead", null, h("tr", null, ["Mã đơn", "Khách", "Sản phẩm", "Số tiền", "Trạng thái", ""].map(t => h("th", { text: t })))),
+    h("tbody", null, data.orders.map(o => {
+      const status = o.status === "pending" ? ORDER_STATUS.pending
+        : `${ORDER_STATUS[o.status] || o.status} ${o.closedAt ? vnTime(o.closedAt) : ""}${o.closedBy === "customer" ? " (khách huỷ)" : ""}${o.note ? " · " + o.note : ""}`;
+      const acts = o.status === "paid" ? null : h("div.adm-acts", null,
+        h("button.btn.sm", { type: "button", onclick: () => markPaid(o) }, "Đã nhận tiền"),
+        o.status === "pending" ? h("button.linkish", { type: "button", onclick: () => cancelOrder(o) }, "Huỷ đơn") : null);
+      return h("tr", { class: o.status === "cancelled" ? "off" : false },
+        h("td", null, h("b.num", { text: o.code }), h("small", { text: vnTime(o.createdAt) })),
+        h("td", null, h("b", { text: o.customer.name }), h("small", { text: o.customer.email })),
+        h("td", null, h("ul.adm-items", null, o.items.map(i => h("li", { text: i.title })))),
+        h("td.num", { text: vnd(o.amount) }),
+        h("td", { text: status }),
+        h("td", null, acts));
+    })))));
+}
+$("oq").addEventListener("input", () => { clearTimeout(orderTimer); orderTimer = setTimeout(loadOrders, 250); });
+$("ostatus").addEventListener("change", loadOrders);
+
+async function markPaid(o){
+  const list = o.items.map(i => "• " + i.title).join("\n");
+  const note = prompt(`Xác nhận đã nhận ${vnd(o.amount)}, nội dung ${o.code}, của ${o.customer.name} (${o.customer.email})?\n\nKhách sẽ có ngay:\n${list}\n\nGhi chú nếu cần (ví dụ ngày nhận tiền), rồi bấm OK.`, "");
+  if(note === null) return;
+  const { ok, data } = await api("/api/admin/order-paid", { code: o.code, note });
+  if(!ok){ toast(data.error || "Chưa xác nhận được."); loadOrders(); return; }
+  toast(data.granted === data.total ? `Đã cấp ${data.granted} sản phẩm cho khách.` : `Đã cấp ${data.granted}/${data.total} sản phẩm; khách đã có sẵn phần còn lại.`);
+  loadOrders(); loadPeople(); if(current === o.customer.id) openCustomer(current);
+}
+
+async function cancelOrder(o){
+  const reason = prompt(`Huỷ đơn ${o.code} (${vnd(o.amount)}) của ${o.customer.email}?\nGhi lý do (không bắt buộc), rồi bấm OK. Đơn vẫn được giữ làm lịch sử; nếu sau đó tiền về, bạn vẫn bấm Đã nhận tiền được.`, "");
+  if(reason === null) return;
+  const { ok, data } = await api("/api/admin/order-cancel", { code: o.code, reason });
+  if(!ok){ toast(data.error || "Chưa huỷ được."); loadOrders(); return; }
+  toast("Đã huỷ đơn."); loadOrders();
+}
 
 /* ---------- danh sách khách ---------- */
 async function loadPeople(){

@@ -80,6 +80,18 @@
       <ul class="adm-people adm-convs" id="convs"></ul>
       <div class="adm-thread" id="thread"><p class="adm-msg">Chọn một cuộc trò chuyện để xem và trả lời.</p></div>
     </div>
+  <!-- Đơn hàng: khách bấm Thanh toán tạo đơn, chủ trang xác nhận đã nhận tiền thì sản phẩm được cấp -->
+  <section class="adm-orders" id="orders" aria-labelledby="ordersTitle" hidden>
+    <h2 id="ordersTitle">Đơn hàng <span class="num adm-count" id="ordersCount"></span></h2>
+    <p class="adm-note" id="ordersNote">Khi thấy tiền về trong app ngân hàng, tìm đúng mã đơn trong nội dung chuyển khoản rồi bấm <b>Đã nhận tiền</b>. Khách có ngay các sản phẩm trong đơn.</p>
+    <div class="adm-orders-bar">
+      <label class="search adm-search" for="oq">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="oq" type="search" placeholder="Tìm mã đơn, email hoặc tên" autocomplete="off">
+      </label>
+      <label class="adm-filter">Hiện <select id="ostatus"><option value="pending">Đơn chờ thanh toán</option><option value="all">Tất cả đơn</option></select></label>
+    </div>
+    <div id="ordersBody"><p class="adm-msg">Đang tải…</p></div>
   </section>
 
   <!-- Chủ trang -->
