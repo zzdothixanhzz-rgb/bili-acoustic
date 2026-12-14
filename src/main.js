@@ -80,14 +80,32 @@ function renderDocs(){
       <p class="meta">${esc(CATS[d.cat].name)} · ${esc(d.x)}</p>
       <h3>${esc(d.t)}</h3>
       <p class="desc">${esc(d.d)}</p>
-      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">Đọc thử ${Math.min(PREVIEW_PAGES, d.read.pages)} trang đầu →</button>` : ""}
+      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">Đọc thử<span class="rl-long"> ${Math.min(PREVIEW_PAGES, d.read.pages)} trang đầu</span> →</button>` : ""}
       <div class="row"><span class="price num">${vnd(d.price)}</span><button class="btn sm line" data-add="${d.id}">Thêm vào giỏ</button></div>
     </article>`).join("") : `<p class="empty">Không có tài liệu khớp “${esc(query)}”. Thử từ khoá khác, ví dụ “THD” hoặc “GRR”.</p>`;
   const scope = (filter==="all"||filter==="news") ? "tất cả các quầy" : "Quầy "+CATS[filter].name;
   $("#docStatus").innerHTML = `Đang xem <b>${scope}</b> · <span class="num">${list.length}</span> tài liệu` + ((filter!=="all"&&filter!=="news")||q ? ` · <button class="linkish" id="resetF">Xem tất cả</button>` : "");
 }
-$("#docStatus").addEventListener("click", e => { if(e.target.id==="resetF"){ query=""; $("#q").value=""; choose("all", false); } });
-$("#q").addEventListener("input", e => { query=e.target.value; renderDocs(); });
+$("#docStatus").addEventListener("click", e => { if(e.target.id==="resetF"){ setQuery(""); choose("all", false); } });
+/* Header search (#q, desktop) and the docs-bar search (#q2, phones) share one query. */
+function setQuery(v){ query=v; if($("#q").value!==v) $("#q").value=v; if($("#q2").value!==v) $("#q2").value=v; renderDocs(); }
+$("#q").addEventListener("input", e => setQuery(e.target.value));
+$("#q2").addEventListener("input", e => { setQuery(e.target.value); toListTop(); });
+$("#q2").addEventListener("keydown", e => { if(e.key==="Enter") e.target.blur(); });
+
+/* ---------- phone docs bar: sticky search + counter picker ---------- */
+function renderDocCat(){
+  const order=["all","aut","loa","fix","thd","data"], cur = filter==="news" ? "all" : filter;
+  $("#docCat").innerHTML = order.map(c => `<option value="${c}"${c===cur?" selected":""}>${c==="all"?"Tất cả quầy":"Quầy "+CATS[c].name} (${c==="all"?DOCS.length:counts(c)})</option>`).join("");
+}
+$("#docCat").addEventListener("change", e => { choose(e.target.value, false); toListTop(); });
+/* When the bar is stuck to the top, bring the first result into view after a change. */
+function toListTop(){
+  const bar=$("#docBar"), top=parseFloat(getComputedStyle(bar).top)||0;
+  if(bar.getBoundingClientRect().top <= top+1) scrollTo({top: $("#docGrid").getBoundingClientRect().top + scrollY - top - bar.offsetHeight - 8});
+}
+function topbarH(){ document.documentElement.style.setProperty("--topbar-h", $(".topbar").offsetHeight+"px"); }
+addEventListener("resize", topbarH); topbarH();
 
 /* ---------- courses & news ---------- */
 $("#courseGrid").innerHTML = COURSES.map(c => `
@@ -188,11 +206,11 @@ stage.addEventListener("mouseleave", ()=> tip.hidden=true);
 requestAnimationFrame(()=>{ stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2; });
 
 function choose(cat, scroll=true){
-  filter = cat; renderChips(); renderDocs();
+  filter = cat; renderChips(); renderDocs(); renderDocCat();
   document.querySelectorAll(".hot").forEach(h => h.classList.toggle("active", h.dataset.cat===cat && cat!=="all"));
   if(scroll) document.getElementById(cat==="news" ? "tin-tuc" : "tai-lieu").scrollIntoView({block:"start"});
 }
-renderChips(); renderDocs(); renderCart();
+renderChips(); renderDocs(); renderDocCat(); renderCart();
 initContactForm();
 initAccount({ toast });
 const chat = initChat();

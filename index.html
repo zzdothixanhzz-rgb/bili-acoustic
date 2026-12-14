@@ -81,6 +81,14 @@
         <p>Bản PDF đọc ngay sau khi thanh toán. Khi tài liệu có phiên bản mới, bạn nhận bản cập nhật miễn phí.</p>
         <p class="status" id="docStatus" aria-live="polite"></p>
       </div>
+      <!-- Điện thoại: thanh tìm + chọn quầy dính trên đầu danh sách (máy tính dùng ô tìm ở thanh trên cùng) -->
+      <div class="docbar" id="docBar">
+        <label class="dsearch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q2" type="search" placeholder="Tìm tài liệu…" autocomplete="off" aria-label="Tìm tài liệu" enterkeyhint="search">
+        </label>
+        <select id="docCat" aria-label="Chọn quầy tài liệu"></select>
+      </div>
       <div class="grid" id="docGrid"></div>
     </div>
   </section>
