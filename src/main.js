@@ -168,7 +168,7 @@ function openReader(id){
   $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="Trang ${i+1}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("")
     + `<div class="rd-end"><span class="caps">Hết phần đọc thử</span>
         <p>Bạn vừa xem ${n} trang đầu trong ${total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.</p>
-        <div class="rd-end-btns"><button class="btn sm" type="button" data-add="${d.id}">Thêm vào giỏ · ${vnd(d.price)}</button><button class="btn sm line" type="button" data-rd-contact>Liên hệ mua</button></div></div>`;
+        <div class="rd-end-btns"><button class="btn sm line rd-add" type="button" data-add="${d.id}">Thêm vào giỏ · ${vnd(d.price)}</button><button class="btn sm" type="button" data-rd-pay="${d.id}">Thanh toán ngay</button><button class="btn sm line" type="button" data-rd-contact>Liên hệ mua</button></div></div>`;
   $("#rdCount").textContent = `Trang 1 / ${n} · đọc thử`;
   $("#reader").hidden = false; document.body.style.overflow = "hidden"; $("#rdPages").scrollTop = 0; $("#rdClose").focus();
   rdObs && rdObs.disconnect();
@@ -178,6 +178,16 @@ function openReader(id){
 function closeReader(){ $("#reader").hidden = true; document.body.style.overflow = ""; rdObs && rdObs.disconnect(); rdLast && rdLast.focus && rdLast.focus(); }
 $("#rdClose").onclick = closeReader;
 $("#rdPages").addEventListener("click", e => {
+  const pay = e.target.closest("[data-rd-pay]");
+  if(pay){
+    // Thanh toán ngay: cho tài liệu vào giỏ rồi mở giỏ. Giỏ chỉ có món này thì bấm luôn "Thanh toán";
+    // giỏ còn món khác thì để khách xem lại giỏ trước khi bấm.
+    const id = pay.dataset.rdPay;
+    if(!cart.includes(id)){ cart.push(id); renderCart(); }
+    closeReader(); openCart(true);
+    if(cart.length === 1) $("#checkout").click(); else { $("#checkout").focus(); toast("Giỏ còn món khác, bạn xem lại rồi bấm Thanh toán."); }
+    return;
+  }
   if(!e.target.closest("[data-rd-contact]")) return;
   closeReader();
   const sel = $("#cf-service"); sel.value = "Mua tài liệu / khoá học"; sel.dispatchEvent(new Event("change", {bubbles:true}));
