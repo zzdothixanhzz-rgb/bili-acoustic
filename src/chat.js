@@ -61,14 +61,13 @@ export function initChat(){
     return p;
   }
   async function saveFile(f, btn){
-    const old = btn.textContent;
     try{
       btn.disabled = true;
       const url = await fileUrl(f.id);
       const a = document.createElement("a");
       a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
     }catch{ showErr("Không tải được tệp. Bạn thử lại nhé."); }
-    finally{ btn.disabled = false; btn.textContent = old; }
+    finally{ btn.disabled = false; }
   }
   function attachmentEl(f){
     if(f.image){
