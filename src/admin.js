@@ -4,6 +4,8 @@
 // chủ trang mở ra chỉ thấy ô đăng nhập. Dữ liệu khách hiển thị bằng textContent, không chèn HTML.
 // =========================================================================
 
+import { checkFile, TYPE_HELP, ACCEPT } from "./chatfiles.js";
+
 const $ = id => document.getElementById(id);
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const vnDate = ms => new Date(ms).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -401,9 +403,16 @@ async function openChat(id){
   const ta = h("textarea", { id: "chatReply", rows: "3", maxlength: "1000", placeholder: "Nhập câu trả lời… (Enter để gửi, Shift + Enter để xuống dòng)", "aria-label": "Câu trả lời" });
   const st = h("p.form-status", { role: "status" });
   const closeBtn = h("button.btn.sm.line", { type: "button", id: "chatCloseBtn", text: c.closed ? "Mở lại cuộc trò chuyện" : "Đóng cuộc trò chuyện", onclick: () => toggleClosed(c) });
+  const fileIn = h("input", { type: "file", multiple: true, hidden: true, accept: ACCEPT });
+  const attachBtn = h("button.btn.sm.line", { type: "button", id: "chatAttach", text: "Gửi ảnh / tệp", title: TYPE_HELP, onclick: () => fileIn.click() });
+  fileIn.addEventListener("change", () => { const fl = [...fileIn.files]; fileIn.value = ""; sendFiles(fl, st); });
   const form = h("form.adm-reply", { onsubmit: e => { e.preventDefault(); sendReply(ta, st); } },
-    ta, h("div.adm-reply-row", null, h("button.btn.sm", { type: "submit", text: "Gửi trả lời" }), closeBtn), st);
+    ta, h("div.adm-reply-row", null, h("div.adm-reply-l", null, h("button.btn.sm", { type: "submit", text: "Gửi trả lời" }), attachBtn, fileIn), closeBtn), st);
   ta.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendReply(ta, st); } });
+  ta.addEventListener("paste", e => { const fl = e.clipboardData && [...e.clipboardData.files]; if(fl && fl.length){ e.preventDefault(); sendFiles(fl, st); } });
+  log.addEventListener("dragover", e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); log.classList.add("drop"); } });
+  log.addEventListener("dragleave", e => { if(!log.contains(e.relatedTarget)) log.classList.remove("drop"); });
+  log.addEventListener("drop", e => { log.classList.remove("drop"); if(e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); sendFiles(e.dataTransfer.files, st); } });
   box.replaceChildren(
     h("div.adm-head", null, h("h2", { text: c.name }), h("p.adm-sub", { text: who })),
     log, h("p.adm-seen", { id: "chatSeen" }), form,
@@ -422,7 +431,7 @@ function addChatMessages(list){
   for(const m of list){
     if(m.id <= chat.lastId) continue;
     log.append(h(`div.adm-bubble.${m.from === "owner" ? "me" : "them"}`, null,
-      h("p", { text: m.body }),
+      m.file ? chatFileEl(m.file, log) : h("p", { text: m.body }),
       h("span", { text: `${m.from === "owner" ? "Bạn" : "Khách"} · ${vnTime(m.at)}` })));
     chat.lastId = m.id;
   }
@@ -460,6 +469,55 @@ async function sendReply(ta, st){
     loadChats();
   }catch(e){ if(e.message !== "reauth"){ st.textContent = "Không kết nối được. Vui lòng thử lại."; st.className = "form-status err"; } }
   finally{ chat.sending = false; ta.focus(); }
+}
+
+// Ảnh hiện ngay (bấm để mở cỡ thật ở thẻ mới), tệp khác là link tải về. Đường dẫn chỉ chủ trang mở được.
+function chatFileEl(f, log){
+  const src = `/api/admin/chat-file?id=${f.id}`;
+  if(f.image){
+    const img = h("img", { src, alt: f.name, loading: "lazy", decoding: "async" });
+    img.addEventListener("load", () => { if(log.scrollHeight - log.scrollTop - log.clientHeight < 300) log.scrollTop = log.scrollHeight; });
+    return h("div.adm-att", null,
+      h("a.adm-img", { href: src, target: "_blank", rel: "noopener", title: "Mở ảnh cỡ thật" }, img),
+      h("a.adm-dl", { href: `${src}&dl=1`, download: f.name, text: `Tải ảnh về · ${mb(f.size)}` }));
+  }
+  return h("a.adm-file", { href: `${src}&dl=1`, download: f.name, title: "Tải tệp về máy" },
+    h("b", { text: f.name }), h("small", { text: `${mb(f.size)} · Tải về` }));
+}
+
+// Gửi ảnh / tệp cho khách, lần lượt từng tệp, hiện phần trăm.
+async function sendFiles(list, st){
+  const files = [...list].slice(0, 10);
+  if(!files.length || chat.sending || !chat.id) return;
+  const id = chat.id, btn = $("chatAttach");
+  chat.sending = true; if(btn) btn.disabled = true;
+  st.textContent = ""; st.className = "form-status";
+  let failed = "";
+  try{
+    for(const f of files){
+      const ck = checkFile(f);
+      if(ck.error){ failed = ck.error; continue; }
+      const res = await new Promise(resolve => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", `/api/admin/chat-upload?id=${id}`);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(ck.name));
+        xhr.upload.addEventListener("progress", e => { if(e.lengthComputable) st.textContent = `Đang gửi ${ck.name}… ${Math.floor(e.loaded / e.total * 100)}%`; });
+        xhr.addEventListener("load", () => { let j = {}; try{ j = JSON.parse(xhr.responseText); }catch{} resolve({ status: xhr.status, j }); });
+        xhr.addEventListener("error", () => resolve({ status: 0, j: {} }));
+        st.textContent = `Đang gửi ${ck.name}…`;
+        xhr.send(f);
+      });
+      if(res.status === 401 && res.j.reauth){ showGate(res.j.error); return; }
+      if(res.status >= 200 && res.status < 300 && res.j.ok){
+        if(chat.id === id){ trackOwner([res.j.message]); addChatMessages([res.j.message]); }
+      }else failed = res.j.error || (res.status ? `Chưa gửi được ${ck.name}.` : "Không kết nối được. Vui lòng thử lại.");
+    }
+  }finally{
+    chat.sending = false; if(btn) btn.disabled = false;
+    st.textContent = failed; st.className = failed ? "form-status err" : "form-status";
+    loadChats();
+  }
 }
 
 async function toggleClosed(c){

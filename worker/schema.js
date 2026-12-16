@@ -15,6 +15,8 @@
 //   chat_conversations, chat_messages — trò chuyện trực tiếp trong khung "Cần tư vấn trực tiếp?"
 //                      (worker/chat.js). Khách vãng lai giữ cuộc trò chuyện bằng mã ngẫu nhiên trong
 //                      trình duyệt; CSDL chỉ lưu SHA-256 của mã. Khách đã đăng nhập gắn thêm user_id.
+//   chat_files       — ảnh / tệp gửi trong trò chuyện (worker/chatfiles.js). File nằm trong kho riêng R2
+//                      (binding FILES, khoá chat/<id cuộc>/<mã>); mỗi file gắn với một tin nhắn.
 //   chat_owner_seen  — lần cuối chủ trang mở hộp tin nhắn, để khách thấy "đang trực tuyến".
 //   push_vapid       — cặp khoá VAPID của trang (một dòng), Worker tự tạo lần đầu (worker/push.js).
 //   push_subscriptions — mỗi máy chủ trang đã bật thông báo app Bili_Acoustics một dòng.
@@ -108,6 +110,20 @@ export async function ensureSchema(db) {
       at INTEGER NOT NULL
     )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS chat_msg_conv ON chat_messages(conv_id, id)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS chat_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conv_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+      message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL CHECK (sender IN ('customer', 'owner')),
+      r2_key TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('image', 'file')),
+      at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS chat_files_msg ON chat_files(message_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS chat_files_conv ON chat_files(conv_id)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS chat_owner_seen (
       email TEXT PRIMARY KEY,
       at INTEGER NOT NULL

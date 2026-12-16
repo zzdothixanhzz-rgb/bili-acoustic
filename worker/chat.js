@@ -5,6 +5,8 @@
 //   GET  /api/chat/state?after=<id>&read=1 → { user, conversation, messages, ownerOnline, unread }
 //   POST /api/chat/start  → { name, contact, message, website(honeypot) } mở cuộc trò chuyện, trả về token
 //   POST /api/chat/send   → { message } nhắn tiếp (cuộc đã đóng thì mở lại)
+//   POST /api/chat/upload → thân yêu cầu là nguyên file ảnh / tệp, tên ở header X-File-Name
+//   GET  /api/chat/file?id=&dl=1 → tải ảnh / tệp trong cuộc trò chuyện của chính khách đó
 // Khách nhận ra cuộc trò chuyện của mình bằng header X-Chat-Token (mã ngẫu nhiên 32 byte,
 // trình duyệt giữ trong localStorage; CSDL chỉ lưu SHA-256). Khách đã đăng nhập thì cuộc trò
 // chuyện còn gắn với tài khoản, nên mở trên máy khác vẫn thấy.
@@ -14,6 +16,9 @@
 //   GET  /api/admin/chat?id=&after=         → tin nhắn của một cuộc, đánh dấu đã đọc
 //   POST /api/admin/chat-reply              → { id, message } trả lời khách
 //   POST /api/admin/chat-close              → { id, closed } đóng / mở lại
+//   POST /api/admin/chat-upload?id=         → gửi ảnh / tệp cho khách (thân yêu cầu là nguyên file)
+//   GET  /api/admin/chat-file?id=&dl=1      → xem / tải ảnh, tệp của bất kỳ cuộc trò chuyện nào
+// Ảnh và tệp: worker/chatfiles.js (kho riêng R2, giới hạn loại tệp và 20 MB mỗi tệp).
 //
 // Báo cho chủ trang: email qua Resend tới CONTACT_TO_EMAIL khi khách mở cuộc trò chuyện mới,
 // hoặc nhắn lại sau khi đã yên 15 phút (không gửi dồn từng tin). Thiếu secret thì bỏ qua.
@@ -27,6 +32,7 @@ import { isAllowedOrigin, readLimited, json } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine, underLimit, hit } from "./auth.js";
 import { pushChatMessage } from "./push.js";
+import { storeChatFile, insertFileMessage, publicFile, serveChatFile, fileRow } from "./chatfiles.js";
 
 const MAX_BODY = 6 * 1024;
 const MAX_MSG = 1000;
@@ -40,6 +46,8 @@ const LIMITS = {
   startIp: [6, 60 * 60],
   msgIp: [60, 10 * 60],
   msgConv: [25, 5 * 60],
+  fileIp: [40, 60 * 60],
+  fileConv: [20, 60 * 60],
 };
 
 const MSG = {
@@ -58,6 +66,7 @@ const MSG = {
   slowStart: "Bạn đã mở quá nhiều cuộc trò chuyện. Vui lòng thử lại sau hoặc nhắn Zalo.",
   slowMsg: "Bạn nhắn hơi nhanh. Vui lòng chờ vài phút rồi gửi tiếp.",
   noChat: "Không tìm thấy cuộc trò chuyện này.",
+  slowFile: "Bạn đã gửi nhiều tệp trong một giờ. Vui lòng chờ một lúc rồi gửi tiếp, hoặc gửi qua email.",
 };
 
 const CTRL_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
@@ -66,7 +75,7 @@ const CTRL_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 export async function handleChat(request, env, url, ctx) {
   const route = url.pathname.slice("/api/chat/".length);
-  const routes = { state: "GET", start: "POST", send: "POST" };
+  const routes = { state: "GET", file: "GET", start: "POST", send: "POST", upload: "POST" };
   if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
   if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
@@ -81,8 +90,10 @@ export async function handleChat(request, env, url, ctx) {
   const conv = await findConversation(request, env, user);
 
   if (route === "state") return state(env, url, user, conv, now);
+  if (route === "file") return customerFile(env, url, conv);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
+  if (route === "upload") return upload(request, env, conv, now, ctx, url);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
   const raw = await readLimited(request, MAX_BODY);
@@ -205,6 +216,41 @@ async function send(env, body, conv, ip, now, ctx, url) {
   }, 201);
 }
 
+async function upload(request, env, conv, now, ctx, url) {
+  if (!conv) return json({ ok: false, error: MSG.noConv }, 404);
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const ipKey = `chat:file:ip:${ip}`, convKey = `chat:file:conv:${conv.id}`;
+  if (!(await underLimit(env.DB, ipKey, LIMITS.fileIp, now)) || !(await underLimit(env.DB, convKey, LIMITS.fileConv, now))) {
+    return json({ ok: false, error: MSG.slowFile }, 429);
+  }
+  const stored = await storeChatFile(request, env, conv.id);
+  if (stored.error) return json({ ok: false, error: stored.error }, stored.status);
+  await hit(env.DB, ipKey, LIMITS.fileIp, now);
+  await hit(env.DB, convKey, LIMITS.fileConv, now);
+
+  const notify = !conv.notified_at || now - conv.notified_at > NOTIFY_GAP_MS;
+  let out;
+  try {
+    out = await insertFileMessage(env, conv.id, "customer", stored.file, now, [
+      env.DB.prepare(`UPDATE chat_conversations SET last_at = ?1, last_from = 'customer', closed_at = NULL,
+        notified_at = CASE WHEN ?2 = 1 THEN ?1 ELSE notified_at END WHERE id = ?3`).bind(now, notify ? 1 : 0, conv.id),
+    ]);
+  } catch (err) {
+    await env.FILES.delete(stored.file.key).catch(() => {});
+    throw err;
+  }
+  if (notify) notifyOwner(env, ctx, url, conv, out.body, false);
+  pushChatMessage(env, ctx, url, conv, out.body, false);
+  return json({ ok: true, conversation: { id: conv.id, name: conv.name, closed: false }, message: out.message }, 201);
+}
+
+async function customerFile(env, url, conv) {
+  const id = toId(url.searchParams.get("id"));
+  const row = id && conv && await fileRow(env, id);
+  if (!row || row.conv_id !== conv.id) return json({ ok: false, error: MSG.notFound }, 404);
+  return serveChatFile(env, row, url.searchParams.get("dl") === "1", "private, no-store");
+}
+
 /* ====================== phía chủ trang ====================== */
 
 export async function ownerSeen(env, owner, now = Date.now()) {
@@ -278,6 +324,34 @@ export async function adminChatReply(env, owner, body) {
   return json({ ok: true, message: { id: m.id, from: "owner", body: message.value, at: m.at } }, 201);
 }
 
+export async function adminChatUpload(request, env, owner, url) {
+  const id = toId(url.searchParams.get("id"));
+  const c = id && await env.DB.prepare("SELECT id FROM chat_conversations WHERE id = ?").bind(id).first();
+  if (!c) return json({ ok: false, error: MSG.noChat }, 404);
+  const stored = await storeChatFile(request, env, id);
+  if (stored.error) return json({ ok: false, error: stored.error }, stored.status);
+  const now = Date.now();
+  let out;
+  try {
+    out = await insertFileMessage(env, id, "owner", stored.file, now, [
+      env.DB.prepare(`UPDATE chat_conversations SET last_at = ?1, last_from = 'owner', closed_at = NULL,
+        owner_read_id = (SELECT MAX(id) FROM chat_messages WHERE conv_id = ?2) WHERE id = ?2`).bind(now, id),
+    ]);
+  } catch (err) {
+    await env.FILES.delete(stored.file.key).catch(() => {});
+    throw err;
+  }
+  await ownerSeen(env, owner, now);
+  return json({ ok: true, message: out.message }, 201);
+}
+
+export async function adminChatFile(env, url) {
+  const id = toId(url.searchParams.get("id"));
+  const row = id && await fileRow(env, id);
+  if (!row) return json({ ok: false, error: MSG.notFound }, 404);
+  return serveChatFile(env, row, url.searchParams.get("dl") === "1", "private, max-age=86400");
+}
+
 export async function adminChatClose(env, owner, body) {
   const id = toId(body.id);
   const c = id && await env.DB.prepare("SELECT id FROM chat_conversations WHERE id = ?").bind(id).first();
@@ -291,10 +365,13 @@ export async function adminChatClose(env, owner, body) {
 
 async function listMessages(env, convId, after) {
   // Lần đầu: 200 tin gần nhất. Các lần sau: chỉ tin mới hơn `after`.
+  // Tin có ảnh / tệp kèm thông tin file (bảng chat_files).
+  const cols = `m.id, m.sender, m.body, m.at, f.id AS fid, f.name AS fname, f.size AS fsize, f.kind AS fkind
+    FROM chat_messages m LEFT JOIN chat_files f ON f.message_id = m.id WHERE m.conv_id = ?`;
   const { results } = after
-    ? await env.DB.prepare("SELECT id, sender, body, at FROM chat_messages WHERE conv_id = ? AND id > ? ORDER BY id LIMIT ?").bind(convId, after, PAGE).all()
-    : await env.DB.prepare(`SELECT * FROM (SELECT id, sender, body, at FROM chat_messages WHERE conv_id = ? ORDER BY id DESC LIMIT ?) ORDER BY id`).bind(convId, PAGE).all();
-  return results.map(r => ({ id: r.id, from: r.sender, body: r.body, at: r.at }));
+    ? await env.DB.prepare(`SELECT ${cols} AND m.id > ? ORDER BY m.id LIMIT ?`).bind(convId, after, PAGE).all()
+    : await env.DB.prepare(`SELECT * FROM (SELECT ${cols} ORDER BY m.id DESC LIMIT ?) ORDER BY id`).bind(convId, PAGE).all();
+  return results.map(r => ({ id: r.id, from: r.sender, body: r.body, at: r.at, file: publicFile(r) }));
 }
 
 function cleanMessage(v) {

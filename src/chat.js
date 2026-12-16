@@ -4,7 +4,12 @@
 // trong localStorage; khách đã đăng nhập thì cuộc trò chuyện còn gắn với tài khoản.
 // Hỏi tin mới mỗi 4 giây khi khung đang mở, mỗi 45 giây khi đóng (để hiện chấm số tin chưa đọc),
 // dừng hẳn khi thẻ trình duyệt bị ẩn. Nội dung tin nhắn chỉ hiển thị bằng textContent.
+// Gửi ảnh / tệp: nút kẹp giấy, dán ảnh (Ctrl + V) hoặc kéo thả vào khung, tối đa 20 MB mỗi tệp.
+// File nằm trong kho riêng; trình duyệt tải về bằng fetch kèm mã cuộc trò chuyện rồi hiện ảnh
+// bằng blob: URL, nên không ai ngoài khách và chủ trang mở được.
 // =========================================================================
+
+import { checkFile, sizeText } from "./chatfiles.js";
 
 const KEY = "bili_chat_token";
 const OPEN_MS = 4000, CLOSED_MS = 45000;
@@ -14,6 +19,7 @@ export function initChat(){
   const box = $("chatbox"), fab = $("fab"), dot = $("fabDot"), log = $("cbLog");
   const startForm = $("cbStart"), sendForm = $("cbSend"), err = $("cbErr");
   const statusText = $("cbStatusText"), statusEl = $("cbStatus"), input = $("cb-msg");
+  const attachBtn = $("cbAttach"), fileInput = $("cbFile"), upEl = $("cbUp");
   if(!box || !fab) return { close(){} };
   initAlt($);
 
@@ -41,13 +47,83 @@ export function initChat(){
 
   function showErr(t){ err.textContent = t || ""; }
 
+  // Ảnh / tệp: tải bằng fetch (kèm mã cuộc trò chuyện), giữ blob: URL để không tải lại.
+  const blobs = new Map();
+  async function fileUrl(id){
+    if(blobs.has(id)) return blobs.get(id);
+    const headers = {};
+    if(token) headers["X-Chat-Token"] = token;
+    const p = fetch(`/api/chat/file?id=${id}`, { credentials: "same-origin", headers })
+      .then(r => { if(!r.ok) throw new Error("file"); return r.blob(); })
+      .then(b => URL.createObjectURL(b));
+    blobs.set(id, p);
+    p.catch(() => blobs.delete(id));
+    return p;
+  }
+  async function saveFile(f, btn){
+    const old = btn.textContent;
+    try{
+      btn.disabled = true;
+      const url = await fileUrl(f.id);
+      const a = document.createElement("a");
+      a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
+    }catch{ showErr("Không tải được tệp. Bạn thử lại nhé."); }
+    finally{ btn.disabled = false; btn.textContent = old; }
+  }
+  function attachmentEl(f){
+    if(f.image){
+      const wrap = document.createElement("button");
+      wrap.type = "button"; wrap.className = "cb-img";
+      wrap.setAttribute("aria-label", `Xem ảnh ${f.name}`);
+      const img = document.createElement("img");
+      img.alt = f.name; img.decoding = "async";
+      img.addEventListener("load", () => { if(log.scrollHeight - log.scrollTop - log.clientHeight < 260) log.scrollTop = log.scrollHeight; });
+      fileUrl(f.id).then(u => { img.src = u; }).catch(() => { wrap.textContent = `Không tải được ảnh ${f.name}`; });
+      wrap.append(img);
+      wrap.addEventListener("click", () => viewImage(f));
+      return wrap;
+    }
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "cb-file";
+    btn.title = "Tải tệp về máy";
+    const n = document.createElement("b"); n.textContent = f.name;
+    const z = document.createElement("small"); z.textContent = `${sizeText(f.size)} · Tải về`;
+    btn.append(n, z);
+    btn.addEventListener("click", () => saveFile(f, btn));
+    return btn;
+  }
+  // Xem ảnh to trong khung, có nút tải về.
+  let viewer = null;
+  function viewImage(f){
+    if(!viewer){
+      viewer = document.createElement("div");
+      viewer.className = "cb-view"; viewer.hidden = true;
+      viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-label", "Xem ảnh");
+      viewer.innerHTML = '<img alt=""><div class="cb-view-acts"><button class="btn sm" type="button" data-act="dl">Tải về</button><button class="btn sm line" type="button" data-act="x">Đóng</button></div>';
+      viewer.addEventListener("click", e => {
+        const act = e.target.dataset && e.target.dataset.act;
+        if(act === "dl") saveFile(viewer._f, e.target);
+        else if(act === "x" || e.target === viewer) viewer.hidden = true;
+      });
+      document.addEventListener("keydown", e => { if(e.key === "Escape" && viewer && !viewer.hidden){ viewer.hidden = true; e.stopPropagation(); } }, true);
+      document.body.append(viewer);
+    }
+    viewer._f = f;
+    const img = viewer.querySelector("img");
+    img.alt = f.name; img.removeAttribute("src");
+    fileUrl(f.id).then(u => { img.src = u; }).catch(() => {});
+    viewer.hidden = false;
+    viewer.querySelector('[data-act="x"]').focus({ preventScroll: true });
+  }
+
   function addMessages(list){
     for(const m of list){
       if(m.id <= lastId) continue;
       const row = document.createElement("div");
-      row.className = "cb-msg " + (m.from === "owner" ? "them" : "me");
-      const b = document.createElement("p");
-      b.textContent = m.body;
+      row.className = "cb-msg " + (m.from === "owner" ? "them" : "me") + (m.file ? " has-file" : "");
+      let b;
+      if(m.file) b = attachmentEl(m.file);
+      else{ b = document.createElement("p"); b.textContent = m.body; }
       const t = document.createElement("span");
       t.className = "cb-t";
       t.textContent = (m.from === "owner" ? "Bili Acoustic · " : "") + stamp(m.at);
@@ -170,6 +246,61 @@ export function initChat(){
   input.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); } });
   function grow(){ input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; }
   input.addEventListener("input", grow);
+
+  // Gửi ảnh / tệp, lần lượt từng tệp, có phần trăm đang gửi.
+  let uploading = false;
+  function setUp(t){ upEl.textContent = t || ""; upEl.hidden = !t; }
+  function uploadOne(f){
+    return new Promise(resolve => {
+      const ck = checkFile(f);
+      if(ck.error){ showErr(ck.error); resolve(false); return; }
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/chat/upload");
+      xhr.setRequestHeader("Accept", "application/json");
+      xhr.setRequestHeader("X-File-Name", encodeURIComponent(ck.name));
+      if(token) xhr.setRequestHeader("X-Chat-Token", token);
+      setUp(`Đang gửi ${ck.name}…`);
+      xhr.upload.addEventListener("progress", e => { if(e.lengthComputable) setUp(`Đang gửi ${ck.name}… ${Math.floor(e.loaded / e.total * 100)}%`); });
+      xhr.addEventListener("load", () => {
+        let j = {};
+        try{ j = JSON.parse(xhr.responseText); }catch{}
+        if(xhr.status >= 200 && xhr.status < 300 && j.ok){
+          if(conv) conv.closed = false;
+          addMessages([j.message]);
+          setOnline(statusEl.classList.contains("on"));
+          resolve(true);
+        }else{
+          showErr(j.error || (xhr.status === 413 ? `"${ck.name}" lớn hơn 20 MB.` : "Chưa gửi được tệp. Bạn thử lại nhé."));
+          resolve(false);
+        }
+      });
+      xhr.addEventListener("error", () => { showErr("Không kết nối được. Bạn kiểm tra mạng rồi thử lại."); resolve(false); });
+      xhr.send(f);
+    });
+  }
+  async function uploadFiles(list){
+    const files = [...list];
+    if(!files.length || !conv) return;
+    if(uploading){ showErr("Đang gửi tệp trước, bạn chờ một chút nhé."); return; }
+    uploading = true; showErr(""); attachBtn.disabled = true;
+    try{ for(const f of files.slice(0, 10)) await uploadOne(f); }
+    finally{ uploading = false; attachBtn.disabled = false; setUp(""); }
+  }
+  if(attachBtn && fileInput){
+    attachBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => { const fl = [...fileInput.files]; fileInput.value = ""; uploadFiles(fl); });
+    input.addEventListener("paste", e => {
+      const fl = e.clipboardData && [...e.clipboardData.files];
+      if(fl && fl.length){ e.preventDefault(); uploadFiles(fl); }
+    });
+    box.addEventListener("dragover", e => { if(conv && e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); box.classList.add("drop"); } });
+    box.addEventListener("dragleave", e => { if(e.target === box || !box.contains(e.relatedTarget)) box.classList.remove("drop"); });
+    box.addEventListener("drop", e => {
+      box.classList.remove("drop");
+      if(!conv || !e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault(); uploadFiles(e.dataTransfer.files);
+    });
+  }
 
   if(token) poll();
   return { close(){ if(!box.hidden) open(false); } };

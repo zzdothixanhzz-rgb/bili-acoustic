@@ -277,7 +277,26 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .cb-msg.them p{background:var(--panel-2); border:1px solid var(--rule)}
 .cb-t{font-size:11px; color:var(--ash)}
 .cb-start,.cb-send{display:grid; gap:8px}
-.cb-send{grid-template-columns:minmax(0,1fr) auto; align-items:end}
+.cb-send{grid-template-columns:auto minmax(0,1fr) auto; align-items:end}
+.cb-attach{width:36px; height:40px; display:grid; place-items:center; padding:0; background:none; border:1px solid var(--rule); border-radius:1px; color:var(--stone); cursor:pointer}
+.cb-attach:hover,.cb-attach:focus-visible{color:var(--gold); border-color:var(--rule-gold); outline:none}
+.cb-attach:disabled{opacity:.5; cursor:wait}
+.chatbox .cb-up{margin:0; font-size:12.5px; color:var(--stone)}
+.chatbox.drop{outline:2px dashed var(--gold); outline-offset:-6px}
+.cb-msg.has-file{max-width:78%}
+.cb-img{display:block; padding:0; border:1px solid var(--rule); background:var(--panel-2); cursor:zoom-in; line-height:0; max-width:100%; color:var(--ash); font-size:12px}
+.cb-msg.me .cb-img{border-color:var(--rule-gold); margin-left:auto}
+.cb-img img{display:block; max-width:100%; max-height:220px; min-width:60px; min-height:40px; object-fit:contain}
+.cb-file{display:grid; gap:2px; text-align:left; padding:8px 12px; max-width:100%; background:var(--panel-2); border:1px solid var(--rule); color:var(--ivory); cursor:pointer; font:inherit}
+.cb-msg.me .cb-file{background:rgba(201,163,90,.16); border-color:var(--rule-gold); margin-left:auto}
+.cb-file b{font-weight:500; font-size:13.5px; overflow-wrap:anywhere}
+.cb-file b::before{content:"\1F4CE\00A0"}
+.cb-file small{font-size:11.5px; color:var(--gold)}
+.cb-file:disabled{opacity:.6; cursor:wait}
+.cb-view{position:fixed; inset:0; z-index:80; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:12px; padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px)); background:rgba(8,7,6,.96)}
+.cb-view[hidden]{display:none}
+.cb-view img{width:100%; height:100%; object-fit:contain; min-height:0}
+.cb-view-acts{display:flex; gap:8px; justify-content:center}
 .chatbox input,.chatbox textarea{width:100%; min-width:0; font:400 14px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:8px 12px; resize:none}
 .chatbox input{height:40px}
 .chatbox input::placeholder,.chatbox textarea::placeholder{color:var(--ash)}

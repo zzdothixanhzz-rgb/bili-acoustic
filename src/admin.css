@@ -91,6 +91,20 @@
 .adm-reply textarea{width:100%; min-width:0; font:400 15px/1.5 var(--f-sans); color:var(--ivory); background:var(--ink); border:1px solid var(--rule); border-radius:1px; padding:10px 14px; resize:vertical}
 .adm-reply textarea:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,163,90,.14)}
 .adm-reply-row{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between}
+.adm-reply-l{display:flex; flex-wrap:wrap; gap:10px}
+.adm-reply .btn:disabled{opacity:.55; cursor:wait}
+.adm-log-chat.drop{outline:2px dashed var(--gold); outline-offset:-6px}
+.adm-att{display:grid; gap:4px}
+.adm-bubble.me .adm-att{justify-items:end}
+.adm-img{display:block; line-height:0; border:1px solid var(--rule); background:var(--panel-2); cursor:zoom-in}
+.adm-bubble.me .adm-img{border-color:var(--rule-gold)}
+.adm-img img{display:block; max-width:min(320px, 100%); max-height:260px; min-width:60px; min-height:40px; object-fit:contain}
+.adm-dl{font-size:12px; color:var(--gold)}
+.adm-file{display:grid; gap:2px; text-align:left; padding:9px 13px; background:var(--panel-2); border:1px solid var(--rule); color:var(--ivory); text-decoration:none}
+.adm-bubble.me .adm-file{background:rgba(201,163,90,.16); border-color:var(--rule-gold)}
+.adm-file b{font-weight:500; font-size:14px; overflow-wrap:anywhere}
+.adm-file b::before{content:"\1F4CE\00A0"}
+.adm-file small{font-size:12px; color:var(--gold)}
 .adm-reply .form-status{margin:0; font-size:13.5px; color:var(--stone)}
 .adm-reply .form-status:empty{display:none}
 .adm-reply .form-status.err{color:#e08f80}

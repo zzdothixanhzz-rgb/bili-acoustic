@@ -72,6 +72,20 @@ Bạn trả lời ở mục **Tin nhắn trò chuyện** đầu trang `/quan-ly/
 Chống spam: mỗi mạng mở tối đa 6 cuộc mỗi giờ, 60 tin mỗi 10 phút; mỗi cuộc 25 tin mỗi 5 phút.
 Tin dài tối đa 1.000 ký tự. Dữ liệu ở bảng `chat_conversations`, `chat_messages` trong cùng CSDL D1.
 
+### Gửi ảnh và tệp trong trò chuyện
+
+Khách bấm nút kẹp giấy cạnh ô nhập (hoặc dán ảnh, kéo thả tệp vào khung) sau khi đã gửi tin
+đầu tiên. Bạn bấm **Gửi ảnh / tệp** dưới ô trả lời ở `/quan-ly/` (hoặc dán ảnh, kéo thả vào khung tin).
+- Ảnh (JPG, PNG, WEBP, GIF) hiện ngay trong khung; bấm vào để xem to hoặc tải về.
+- Tệp khác hiện thành nút tải về: HEIC, PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z,
+  âm thanh WAV, MP3, M4A, FLAC, video MP4, MOV. Không nhận HTML, SVG, file chạy được.
+- Tối đa 20 MB mỗi tệp. Khách gửi tối đa 20 tệp mỗi giờ cho một cuộc trò chuyện, 40 tệp mỗi giờ
+  cho một mạng. Chủ trang không bị giới hạn số tệp.
+- File cất trong kho riêng R2 `bili-acoustic-files`, thư mục `chat/<số cuộc trò chuyện>/`, không mở
+  công khai. Chỉ khách của cuộc trò chuyện đó và chủ trang mở được (`/api/chat/file`,
+  `/api/admin/chat-file`). Thông tin file ở bảng `chat_files`. Không có nút xoá tệp.
+- Kho R2 miễn phí 10 GB; xem dung lượng đã dùng ở Cloudflare → R2 → `bili-acoustic-files`.
+
 ## Xem được mật khẩu của khách không?
 Không. Trang chỉ lưu bản băm (PBKDF2-SHA256), không lưu mật khẩu gốc, nên không ai đọc lại được,
 kể cả chủ trang.

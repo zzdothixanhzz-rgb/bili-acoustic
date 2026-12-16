@@ -14,6 +14,8 @@
 //   GET  /api/admin/chat?id=&after=  → tin nhắn của một cuộc trò chuyện
 //   POST /api/admin/chat-reply       → { id, message } trả lời khách
 //   POST /api/admin/chat-close       → { id, closed } đóng / mở lại cuộc trò chuyện
+//   POST /api/admin/chat-upload?id=  → gửi ảnh / tệp cho khách (thân yêu cầu là nguyên file)
+//   GET  /api/admin/chat-file?id=    → xem / tải ảnh, tệp trong trò chuyện (&dl=1 để tải về)
 //   GET  /api/admin/push             → { publicKey, devices } khoá VAPID + số máy của chủ trang đã bật thông báo
 //   POST /api/admin/push-subscribe   → { endpoint, keys: { p256dh, auth }, label } bật thông báo cho máy này
 //   POST /api/admin/push-unsubscribe → { endpoint } tắt thông báo cho máy này
@@ -35,7 +37,7 @@ import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine } from "./auth.js";
 import { ITEMS, METHODS } from "./catalog.js";
 import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.js";
-import { adminChats, adminChat, adminChatReply, adminChatClose } from "./chat.js";
+import { adminChats, adminChat, adminChatReply, adminChatClose, adminChatUpload, adminChatFile } from "./chat.js";
 import { getVapid, validEndpoint, pushToOwners } from "./push.js";
 import { adminOrders, markPaid, adminCancel } from "./orders.js";
 
@@ -67,7 +69,7 @@ const MSG = {
 
 const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", orders: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
   "order-paid": "POST", "order-cancel": "POST",
-  chats: "GET", chat: "GET", "chat-reply": "POST", "chat-close": "POST",
+  chats: "GET", chat: "GET", "chat-file": "GET", "chat-reply": "POST", "chat-close": "POST", "chat-upload": "POST",
   push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST" };
 
 export async function handleAdmin(request, env, url) {
@@ -92,11 +94,13 @@ export async function handleAdmin(request, env, url) {
   if (route === "bundles") return bundles(env);
   if (route === "chats") return adminChats(env, url, owner);
   if (route === "chat") return adminChat(env, url, owner);
+  if (route === "chat-file") return adminChatFile(env, url);
   if (route === "push") return pushInfo(env, owner);
   if (route === "orders") return adminOrders(env, url);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
+  if (route === "chat-upload") return adminChatUpload(request, env, owner, url);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
   const raw = await readLimited(request, MAX_BODY);
