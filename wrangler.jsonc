@@ -27,5 +27,7 @@
   "d1_databases": [{ "binding": "DB", "database_name": "bili-acoustic-users", "database_id": "3992609a-694b-401e-871b-02fdd76f91fb" }],
   // Bộ tài liệu .zip cho khách đã mua (worker/files.js). Kho R2 riêng, KHÔNG bật truy cập công khai;
   // khách chỉ tải qua /api/auth/download. Chủ dự án tạo bucket này trong Cloudflare → R2.
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "bili-acoustic-files" }]
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "bili-acoustic-files" }],
+  // Mỗi giờ (phút 17) xoá ảnh / tệp trò chuyện đã quá 24 giờ (worker/index.js → scheduled).
+  "triggers": { "crons": ["17 * * * *"] }
 }

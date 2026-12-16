@@ -3,12 +3,12 @@
 // của khách (src/chat.js) và trang quản lý (src/admin.js). Worker vẫn kiểm lại (worker/chatfiles.js).
 // =========================================================================
 
-const MAX_FILE = 20 * 1024 * 1024;
+const MAX_FILE = 90 * 1024 * 1024; // giống worker/chatfiles.js
 // Giống danh sách ở worker/chatfiles.js.
 const EXTS = new Set("jpg jpeg png webp gif heic heif pdf doc docx xls xlsx ppt pptx csv txt zip rar 7z wav mp3 m4a flac mp4 mov".split(" "));
 const MIME_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/heic": "heic", "application/pdf": "pdf" };
-export const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.rar,.7z,.wav,.mp3,.m4a,.flac,.mp4,.mov";
-export const TYPE_HELP = "Nhận ảnh (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, âm thanh và video MP4, MOV, tối đa 20 MB mỗi tệp.";
+export const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,video/mp4,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.rar,.7z,.wav,.mp3,.m4a,.flac,.mp4,.mov";
+export const TYPE_HELP = "Nhận ảnh (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, âm thanh và video MP4, MOV, tối đa 90 MB mỗi tệp. Ảnh và tệp được lưu 24 giờ.";
 
 // Tên tệp có đuôi (ảnh dán từ bộ nhớ tạm đôi khi không có tên).
 function fileName(f){
@@ -24,7 +24,14 @@ export const sizeText = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(
 export function checkFile(f){
   const name = fileName(f);
   if(!EXTS.has(extOf(name))) return { error: `Chưa nhận loại tệp "${name}". ${TYPE_HELP}` };
-  if(f.size > MAX_FILE) return { error: `"${name}" lớn hơn 20 MB. Bạn gửi tệp nhỏ hơn, hoặc gửi qua email nhé.` };
+  if(f.size > MAX_FILE) return { error: `"${name}" lớn hơn 90 MB. Bạn gửi tệp nhỏ hơn, hoặc gửi qua email nhé.` };
   if(!f.size) return { error: `"${name}" là tệp trống.` };
   return { name };
+}
+
+export const EXPIRED_TEXT = "Đã hết hạn · ảnh và tệp chỉ lưu 24 giờ";
+// "lưu đến 09:15 17/12" theo giờ của máy người xem.
+export function keepText(ms){
+  const d = new Date(ms), p = n => String(n).padStart(2, "0");
+  return `lưu đến ${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`;
 }

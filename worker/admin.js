@@ -72,7 +72,7 @@ const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", o
   chats: "GET", chat: "GET", "chat-file": "GET", "chat-reply": "POST", "chat-close": "POST", "chat-upload": "POST",
   push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST" };
 
-export async function handleAdmin(request, env, url) {
+export async function handleAdmin(request, env, url, ctx) {
   const route = url.pathname.slice("/api/admin/".length);
   if (!ROUTES[route] || !env.DB) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = ROUTES[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
@@ -100,7 +100,7 @@ export async function handleAdmin(request, env, url) {
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
-  if (route === "chat-upload") return adminChatUpload(request, env, owner, url);
+  if (route === "chat-upload") return adminChatUpload(request, env, owner, url, ctx);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
   const raw = await readLimited(request, MAX_BODY);

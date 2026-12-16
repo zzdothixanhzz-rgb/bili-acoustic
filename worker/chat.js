@@ -18,7 +18,7 @@
 //   POST /api/admin/chat-close              → { id, closed } đóng / mở lại
 //   POST /api/admin/chat-upload?id=         → gửi ảnh / tệp cho khách (thân yêu cầu là nguyên file)
 //   GET  /api/admin/chat-file?id=&dl=1      → xem / tải ảnh, tệp của bất kỳ cuộc trò chuyện nào
-// Ảnh và tệp: worker/chatfiles.js (kho riêng R2, giới hạn loại tệp và 20 MB mỗi tệp).
+// Ảnh và tệp: worker/chatfiles.js (kho riêng R2, giới hạn loại tệp, 90 MB mỗi tệp, tự xoá sau 24 giờ).
 //
 // Báo cho chủ trang: email qua Resend tới CONTACT_TO_EMAIL khi khách mở cuộc trò chuyện mới,
 // hoặc nhắn lại sau khi đã yên 15 phút (không gửi dồn từng tin). Thiếu secret thì bỏ qua.
@@ -32,7 +32,7 @@ import { isAllowedOrigin, readLimited, json } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { sessionInfo, sha256hex, b64url, cleanLine, underLimit, hit } from "./auth.js";
 import { pushChatMessage } from "./push.js";
-import { storeChatFile, insertFileMessage, publicFile, serveChatFile, fileRow } from "./chatfiles.js";
+import { storeChatFile, insertFileMessage, publicFile, serveChatFile, fileRow, purgeExpiredChatFiles } from "./chatfiles.js";
 
 const MAX_BODY = 6 * 1024;
 const MAX_MSG = 1000;
@@ -241,6 +241,7 @@ async function upload(request, env, conv, now, ctx, url) {
   }
   if (notify) notifyOwner(env, ctx, url, conv, out.body, false);
   pushChatMessage(env, ctx, url, conv, out.body, false);
+  ctx.waitUntil(purgeExpiredChatFiles(env, now).catch(() => {}));
   return json({ ok: true, conversation: { id: conv.id, name: conv.name, closed: false }, message: out.message }, 201);
 }
 
@@ -324,7 +325,7 @@ export async function adminChatReply(env, owner, body) {
   return json({ ok: true, message: { id: m.id, from: "owner", body: message.value, at: m.at } }, 201);
 }
 
-export async function adminChatUpload(request, env, owner, url) {
+export async function adminChatUpload(request, env, owner, url, ctx) {
   const id = toId(url.searchParams.get("id"));
   const c = id && await env.DB.prepare("SELECT id FROM chat_conversations WHERE id = ?").bind(id).first();
   if (!c) return json({ ok: false, error: MSG.noChat }, 404);
@@ -342,6 +343,7 @@ export async function adminChatUpload(request, env, owner, url) {
     throw err;
   }
   await ownerSeen(env, owner, now);
+  if (ctx) ctx.waitUntil(purgeExpiredChatFiles(env, now).catch(() => {}));
   return json({ ok: true, message: out.message }, 201);
 }
 
@@ -366,12 +368,13 @@ export async function adminChatClose(env, owner, body) {
 async function listMessages(env, convId, after) {
   // Lần đầu: 200 tin gần nhất. Các lần sau: chỉ tin mới hơn `after`.
   // Tin có ảnh / tệp kèm thông tin file (bảng chat_files).
-  const cols = `m.id, m.sender, m.body, m.at, f.id AS fid, f.name AS fname, f.size AS fsize, f.kind AS fkind
+  const cols = `m.id, m.sender, m.body, m.at, f.id AS fid, f.name AS fname, f.size AS fsize, f.kind AS fkind, f.at AS fat, f.r2_key AS fkey
     FROM chat_messages m LEFT JOIN chat_files f ON f.message_id = m.id WHERE m.conv_id = ?`;
   const { results } = after
     ? await env.DB.prepare(`SELECT ${cols} AND m.id > ? ORDER BY m.id LIMIT ?`).bind(convId, after, PAGE).all()
     : await env.DB.prepare(`SELECT * FROM (SELECT ${cols} ORDER BY m.id DESC LIMIT ?) ORDER BY id`).bind(convId, PAGE).all();
-  return results.map(r => ({ id: r.id, from: r.sender, body: r.body, at: r.at, file: publicFile(r) }));
+  const now = Date.now();
+  return results.map(r => ({ id: r.id, from: r.sender, body: r.body, at: r.at, file: publicFile(r, now) }));
 }
 
 function cleanMessage(v) {

@@ -96,7 +96,7 @@
 .adm-log-chat.drop{outline:2px dashed var(--gold); outline-offset:-6px}
 .adm-att{display:grid; gap:4px}
 .adm-bubble.me .adm-att{justify-items:end}
-.adm-img{display:block; line-height:0; border:1px solid var(--rule); background:var(--panel-2); cursor:zoom-in}
+.adm-img{display:block; padding:0; line-height:0; border:1px solid var(--rule); background:var(--panel-2); cursor:zoom-in; max-width:100%}
 .adm-bubble.me .adm-img{border-color:var(--rule-gold)}
 .adm-img img{display:block; max-width:min(320px, 100%); max-height:260px; min-width:60px; min-height:40px; object-fit:contain}
 .adm-dl{font-size:12px; color:var(--gold)}
@@ -105,6 +105,7 @@
 .adm-file b{font-weight:500; font-size:14px; overflow-wrap:anywhere}
 .adm-file b::before{content:"\1F4CE\00A0"}
 .adm-file small{font-size:12px; color:var(--gold)}
+.adm-gone{margin:0; padding:8px 12px; border:1px dashed var(--rule); color:var(--ash); font-size:13px; font-style:italic; overflow-wrap:anywhere}
 .adm-reply .form-status{margin:0; font-size:13.5px; color:var(--stone)}
 .adm-reply .form-status:empty{display:none}
 .adm-reply .form-status.err{color:#e08f80}

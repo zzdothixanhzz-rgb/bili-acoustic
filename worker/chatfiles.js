@@ -7,6 +7,12 @@
 //   - chủ trang: GET /api/admin/chat-file?id=  (đã kiểm quyền chủ trang ở worker/admin.js)
 // Mỗi file là một tin nhắn riêng; thông tin file ở bảng chat_files (worker/schema.js).
 //
+// Giữ 24 giờ: ảnh / tệp chỉ lưu KEEP_MS kể từ lúc gửi. Sau đó Worker xoá file trong R2
+// (lịch chạy mỗi giờ ở wrangler.jsonc "triggers", và mỗi lần có người gửi tệp), dòng chat_files
+// được giữ với r2_key = "gone:<id>" để khung chat ghi "đã hết hạn". Tin nhắn chữ không bị xoá.
+// Tệp lớn được chuyển thẳng vào R2 (không đọc hết vào bộ nhớ); giới hạn 90 MB để dưới mức
+// 100 MB mỗi yêu cầu của Cloudflare gói miễn phí.
+//
 // An toàn: chỉ nhận các loại tệp trong TYPES (không HTML, SVG, JS, file chạy được). Loại tệp
 // trả về lấy theo đuôi file ở bảng này, không theo trình duyệt gửi lên; ảnh còn được kiểm phần
 // đầu file. Ảnh hiển thị ngay, các tệp khác luôn tải về (attachment) kèm CSP sandbox + nosniff.
@@ -15,7 +21,9 @@
 import { json } from "./lib.js";
 import { attachment } from "./files.js";
 
-export const MAX_CHAT_FILE = 20 * 1024 * 1024; // 20 MB mỗi tệp
+export const MAX_CHAT_FILE = 90 * 1024 * 1024; // 90 MB mỗi tệp
+export const KEEP_MS = 24 * 3600 * 1000;           // lưu 24 giờ
+const GONE = "gone:";
 const PREFIX = "chat/";
 
 // đuôi → [Content-Type, "image" (hiện ngay trong khung chat) | "file" (tải về)]
@@ -39,7 +47,10 @@ export const TYPES = {
 export const FILE_MSG = {
   noBucket: "Kho lưu tệp chưa sẵn sàng. Bạn vui lòng gửi qua Zalo hoặc email.",
   empty: "Tệp trống hoặc chưa chọn tệp.",
-  big: "Tệp lớn hơn 20 MB. Bạn vui lòng gửi tệp nhỏ hơn, hoặc gửi qua email.",
+  big: "Tệp lớn hơn 90 MB. Bạn vui lòng gửi tệp nhỏ hơn, hoặc gửi qua email.",
+  noLength: "Trình duyệt không cho biết dung lượng tệp. Bạn tải lại trang rồi gửi lại.",
+  broken: "Tệp gửi lên bị gián đoạn. Bạn thử gửi lại.",
+  expired: "Ảnh / tệp này đã hết hạn (chỉ lưu 24 giờ).",
   type: "Chưa nhận loại tệp này. Nhận ảnh (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, âm thanh (WAV, MP3, M4A, FLAC) và video (MP4, MOV).",
   badImage: "Ảnh bị lỗi hoặc không đúng định dạng. Bạn thử chọn lại ảnh.",
   missing: "Tệp này không còn trong kho.",
@@ -59,22 +70,20 @@ export function safeFileName(raw) {
   return { name: `${base}.${ext}`, ext };
 }
 
-async function readBytes(request, limit) {
-  if (!request.body) return new Uint8Array(0);
-  const reader = request.body.getReader();
+// Đọc phần đầu luồng (đủ để kiểm ảnh), trả về phần đã đọc và reader để đọc tiếp.
+async function readHead(body, want) {
+  const reader = body.getReader();
   const chunks = [];
   let size = 0;
-  for (;;) {
+  while (size < want) {
     const { done, value } = await reader.read();
     if (done) break;
-    size += value.byteLength;
-    if (size > limit) { await reader.cancel(); return null; }
-    chunks.push(value);
+    chunks.push(value); size += value.byteLength;
   }
-  const all = new Uint8Array(size);
+  const head = new Uint8Array(size);
   let off = 0;
-  for (const c of chunks) { all.set(c, off); off += c.byteLength; }
-  return all;
+  for (const c of chunks) { head.set(c, off); off += c.byteLength; }
+  return { head, reader };
 }
 
 function looksLikeImage(b, ext) {
@@ -94,21 +103,45 @@ export async function storeChatFile(request, env, convId) {
   if (!n) return { error: FILE_MSG.empty, status: 400 };
   const type = TYPES[n.ext];
   if (!type) return { error: FILE_MSG.type, status: 415 };
-  const declared = Number(request.headers.get("Content-Length"));
-  if (Number.isFinite(declared) && declared > MAX_CHAT_FILE) return { error: FILE_MSG.big, status: 413 };
-  const bytes = await readBytes(request, MAX_CHAT_FILE);
-  if (bytes === null) return { error: FILE_MSG.big, status: 413 };
-  if (!bytes.byteLength) return { error: FILE_MSG.empty, status: 400 };
+  const len = Number(request.headers.get("Content-Length"));
+  if (!request.body || !Number.isFinite(len) || len < 0) return { error: FILE_MSG.noLength, status: 411 };
+  if (len > MAX_CHAT_FILE) return { error: FILE_MSG.big, status: 413 };
+  if (len === 0) return { error: FILE_MSG.empty, status: 400 };
   const [mime, kind] = type;
-  if (kind === "image" && !looksLikeImage(bytes, n.ext)) return { error: FILE_MSG.badImage, status: 400 };
+  const { head, reader } = await readHead(request.body, Math.min(len, 16));
+  if (kind === "image" && !looksLikeImage(head, n.ext)) { await reader.cancel().catch(() => {}); return { error: FILE_MSG.badImage, status: 400 }; }
+
+  // Phần đầu đã đọc + phần còn lại, qua FixedLengthStream để R2 biết đúng dung lượng.
+  // Gửi thiếu hoặc thừa so với Content-Length thì R2 báo lỗi và không lưu gì.
+  const { readable, writable } = new FixedLengthStream(len);
+  const pump = (async () => {
+    const w = writable.getWriter();
+    try {
+      await w.write(head);
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await w.write(value);
+      }
+      await w.close();
+    } catch (e) { await w.abort(e).catch(() => {}); throw e; }
+  })();
 
   const rand = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
   const key = `${PREFIX}${convId}/${rand}`;
-  await env.FILES.put(key, bytes, {
-    httpMetadata: { contentType: mime },
-    customMetadata: { name: encodeURIComponent(n.name), conv: String(convId) },
-  });
-  return { file: { key, name: n.name, mime, size: bytes.byteLength, kind } };
+  try {
+    await Promise.all([
+      env.FILES.put(key, readable, {
+        httpMetadata: { contentType: mime },
+        customMetadata: { name: encodeURIComponent(n.name), conv: String(convId) },
+      }),
+      pump,
+    ]);
+  } catch {
+    await env.FILES.delete(key).catch(() => {});
+    return { error: FILE_MSG.broken, status: 400 };
+  }
+  return { file: { key, name: n.name, mime, size: len, kind } };
 }
 
 export const fileMessageText = f => `${f.kind === "image" ? "Đã gửi ảnh" : "Đã gửi tệp"}: ${f.name}`;
@@ -126,14 +159,38 @@ export async function insertFileMessage(env, convId, sender, f, now, extra = [])
   const fileId = res[1].results[0].id;
   return {
     body,
-    message: { id: m.id, from: sender, body, at: m.at, file: publicFile({ fid: fileId, fname: f.name, fsize: f.size, fkind: f.kind }) },
+    message: { id: m.id, from: sender, body, at: m.at, file: publicFile({ fid: fileId, fname: f.name, fsize: f.size, fkind: f.kind, fat: now, fkey: f.key }, now) },
   };
 }
 
-export const publicFile = r => r.fid ? { id: r.fid, name: r.fname, size: r.fsize, image: r.fkind === "image" } : null;
+export const isExpired = (key, at, now = Date.now()) => key.startsWith(GONE) || at <= now - KEEP_MS;
+
+// Thông tin file gửi cho trình duyệt (không có khoá R2). expiresAt: thời điểm file bị xoá.
+export const publicFile = (r, now = Date.now()) => r.fid ? {
+  id: r.fid, name: r.fname, size: r.fsize, image: r.fkind === "image",
+  expiresAt: r.fat + KEEP_MS, expired: isExpired(r.fkey, r.fat, now),
+} : null;
+
+// Xoá khỏi R2 các file đã quá 24 giờ, đánh dấu dòng chat_files là đã xoá. Mỗi lần tối đa 5 x 500 file.
+export async function purgeExpiredChatFiles(env, now = Date.now()) {
+  if (!env.FILES || !env.DB) return 0;
+  let total = 0;
+  for (let round = 0; round < 5; round++) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, r2_key FROM chat_files WHERE at <= ? AND r2_key NOT LIKE '${GONE}%' ORDER BY id LIMIT 500`
+    ).bind(now - KEEP_MS).all();
+    if (!results.length) break;
+    await env.FILES.delete(results.map(r => r.r2_key));
+    await env.DB.batch(results.map(r => env.DB.prepare("UPDATE chat_files SET r2_key = ? WHERE id = ?").bind(GONE + r.id, r.id)));
+    total += results.length;
+    if (results.length < 500) break;
+  }
+  return total;
+}
 
 // Gửi file từ R2 về trình duyệt. Ảnh hiện ngay (trừ khi ?dl=1), tệp khác luôn tải về.
 export async function serveChatFile(env, row, download, cache) {
+  if (isExpired(row.r2_key, row.at)) return json({ ok: false, error: FILE_MSG.expired, expired: true }, 410);
   const obj = env.FILES ? await env.FILES.get(row.r2_key) : null;
   if (!obj) return json({ ok: false, error: FILE_MSG.missing }, 404);
   const inline = row.kind === "image" && !download;

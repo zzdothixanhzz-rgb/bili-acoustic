@@ -14,6 +14,8 @@ import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { handleAuth } from "./auth.js";
 import { handleAdmin } from "./admin.js";
 import { handleChat } from "./chat.js";
+import { ensureSchema } from "./schema.js";
+import { purgeExpiredChatFiles } from "./chatfiles.js";
 
 const MAX_BODY_BYTES = 10 * 1024;
 const FROM_ADDRESS = "Bili Acoustic <onboarding@resend.dev>";
@@ -51,7 +53,7 @@ export default {
         return json({ siteKey: env.TURNSTILE_SITE_KEY || null });
       }
       if (url.pathname.startsWith("/api/auth/")) return await handleAuth(request, env, url);
-      if (url.pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url);
+      if (url.pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url, ctx);
       if (url.pathname.startsWith("/api/chat/")) return await handleChat(request, env, url, ctx);
       if (url.pathname === "/api/contact") {
         if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
@@ -63,6 +65,16 @@ export default {
       console.error("api_error", err && err.name);
       return json({ ok: false, error: MSG.sendFailed }, 500);
     }
+  },
+
+  // Lịch chạy mỗi giờ (wrangler.jsonc "triggers"): xoá ảnh / tệp trò chuyện đã quá 24 giờ.
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    ctx.waitUntil((async () => {
+      await ensureSchema(env.DB);
+      const n = await purgeExpiredChatFiles(env);
+      if (n) console.log("chat_files_purged", n);
+    })().catch(err => console.error("purge_error", err && err.name)));
   },
 };
 

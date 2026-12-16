@@ -4,7 +4,7 @@
 // chủ trang mở ra chỉ thấy ô đăng nhập. Dữ liệu khách hiển thị bằng textContent, không chèn HTML.
 // =========================================================================
 
-import { checkFile, TYPE_HELP, ACCEPT } from "./chatfiles.js";
+import { checkFile, TYPE_HELP, ACCEPT, EXPIRED_TEXT, keepText } from "./chatfiles.js";
 
 const $ = id => document.getElementById(id);
 const vnd = n => n.toLocaleString("vi-VN") + "₫";
@@ -474,15 +474,39 @@ async function sendReply(ta, st){
 // Ảnh hiện ngay (bấm để mở cỡ thật ở thẻ mới), tệp khác là link tải về. Đường dẫn chỉ chủ trang mở được.
 function chatFileEl(f, log){
   const src = `/api/admin/chat-file?id=${f.id}`;
+  if(f.expired || (f.expiresAt && f.expiresAt <= Date.now()))
+    return h("p.adm-gone", { text: `${f.image ? "Ảnh" : "Tệp"} ${f.name}: ${EXPIRED_TEXT.toLowerCase()}` });
+  const keep = keepText(f.expiresAt);
   if(f.image){
     const img = h("img", { src, alt: f.name, loading: "lazy", decoding: "async" });
     img.addEventListener("load", () => { if(log.scrollHeight - log.scrollTop - log.clientHeight < 300) log.scrollTop = log.scrollHeight; });
+    img.addEventListener("error", () => { const g = img.closest(".adm-att"); if(g) g.replaceWith(h("p.adm-gone", { text: `Ảnh ${f.name}: không mở được (có thể đã hết hạn)` })); });
+    // Xem ảnh to ngay trong trang (cả trong app Bili_Acoustics), không mở thẻ mới.
     return h("div.adm-att", null,
-      h("a.adm-img", { href: src, target: "_blank", rel: "noopener", title: "Mở ảnh cỡ thật" }, img),
-      h("a.adm-dl", { href: `${src}&dl=1`, download: f.name, text: `Tải ảnh về · ${mb(f.size)}` }));
+      h("button.adm-img", { type: "button", title: "Xem ảnh to", onclick: () => viewImage(f, src) }, img),
+      h("a.adm-dl", { href: `${src}&dl=1`, download: f.name, text: `Tải ảnh về · ${mb(f.size)} · ${keep}` }));
   }
   return h("a.adm-file", { href: `${src}&dl=1`, download: f.name, title: "Tải tệp về máy" },
-    h("b", { text: f.name }), h("small", { text: `${mb(f.size)} · Tải về` }));
+    h("b", { text: f.name }), h("small", { text: `${mb(f.size)} · Tải về · ${keep}` }));
+}
+
+let viewer = null;
+function viewImage(f, src){
+  if(!viewer){
+    const img = h("img", { alt: "" });
+    const dl = h("a.btn.sm", { text: "Tải về" });
+    const close = h("button.btn.sm.line", { type: "button", text: "Đóng", onclick: () => { viewer.hidden = true; } });
+    viewer = h("div.cb-view", { role: "dialog", "aria-label": "Xem ảnh" }, img, h("div.cb-view-acts", null, dl, close));
+    viewer.hidden = true;
+    viewer.addEventListener("click", e => { if(e.target === viewer) viewer.hidden = true; });
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && !viewer.hidden){ viewer.hidden = true; e.stopPropagation(); } }, true);
+    viewer._img = img; viewer._dl = dl; viewer._close = close;
+    document.body.append(viewer);
+  }
+  viewer._img.alt = f.name; viewer._img.src = src;
+  viewer._dl.href = `${src}&dl=1`; viewer._dl.setAttribute("download", f.name);
+  viewer.hidden = false;
+  viewer._close.focus({ preventScroll: true });
 }
 
 // Gửi ảnh / tệp cho khách, lần lượt từng tệp, hiện phần trăm.

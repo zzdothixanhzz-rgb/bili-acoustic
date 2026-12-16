@@ -79,11 +79,15 @@ Khách bấm nút kẹp giấy cạnh ô nhập (hoặc dán ảnh, kéo thả t
 - Ảnh (JPG, PNG, WEBP, GIF) hiện ngay trong khung; bấm vào để xem to hoặc tải về.
 - Tệp khác hiện thành nút tải về: HEIC, PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z,
   âm thanh WAV, MP3, M4A, FLAC, video MP4, MOV. Không nhận HTML, SVG, file chạy được.
-- Tối đa 20 MB mỗi tệp. Khách gửi tối đa 20 tệp mỗi giờ cho một cuộc trò chuyện, 40 tệp mỗi giờ
+- Tối đa 90 MB mỗi tệp (Cloudflare gói miễn phí nhận tối đa 100 MB mỗi lần gửi). Khách gửi tối đa 20 tệp mỗi giờ cho một cuộc trò chuyện, 40 tệp mỗi giờ
   cho một mạng. Chủ trang không bị giới hạn số tệp.
 - File cất trong kho riêng R2 `bili-acoustic-files`, thư mục `chat/<số cuộc trò chuyện>/`, không mở
   công khai. Chỉ khách của cuộc trò chuyện đó và chủ trang mở được (`/api/chat/file`,
-  `/api/admin/chat-file`). Thông tin file ở bảng `chat_files`. Không có nút xoá tệp.
+  `/api/admin/chat-file`). Thông tin file ở bảng `chat_files`.
+- **Chỉ lưu 24 giờ.** Sau 24 giờ kể từ lúc gửi, file bị xoá khỏi R2 (lịch chạy mỗi giờ ở
+  `wrangler.jsonc` → `triggers`, và mỗi lần có người gửi tệp mới). Tin nhắn vẫn còn nhưng chỗ ảnh /
+  tệp ghi "Đã hết hạn". Cần giữ lâu thì tải về máy trong 24 giờ. Bản xem trước không chạy lịch,
+  chỉ dọn khi có người gửi tệp.
 - Kho R2 miễn phí 10 GB; xem dung lượng đã dùng ở Cloudflare → R2 → `bili-acoustic-files`.
 
 ## Xem được mật khẩu của khách không?

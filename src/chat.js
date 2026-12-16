@@ -4,12 +4,12 @@
 // trong localStorage; khách đã đăng nhập thì cuộc trò chuyện còn gắn với tài khoản.
 // Hỏi tin mới mỗi 4 giây khi khung đang mở, mỗi 45 giây khi đóng (để hiện chấm số tin chưa đọc),
 // dừng hẳn khi thẻ trình duyệt bị ẩn. Nội dung tin nhắn chỉ hiển thị bằng textContent.
-// Gửi ảnh / tệp: nút kẹp giấy, dán ảnh (Ctrl + V) hoặc kéo thả vào khung, tối đa 20 MB mỗi tệp.
+// Gửi ảnh / tệp: nút kẹp giấy, dán ảnh (Ctrl + V) hoặc kéo thả vào khung, tối đa 90 MB mỗi tệp, lưu 24 giờ.
 // File nằm trong kho riêng; trình duyệt tải về bằng fetch kèm mã cuộc trò chuyện rồi hiện ảnh
 // bằng blob: URL, nên không ai ngoài khách và chủ trang mở được.
 // =========================================================================
 
-import { checkFile, sizeText } from "./chatfiles.js";
+import { checkFile, sizeText, EXPIRED_TEXT, keepText } from "./chatfiles.js";
 
 const KEY = "bili_chat_token";
 const OPEN_MS = 4000, CLOSED_MS = 45000;
@@ -54,7 +54,7 @@ export function initChat(){
     const headers = {};
     if(token) headers["X-Chat-Token"] = token;
     const p = fetch(`/api/chat/file?id=${id}`, { credentials: "same-origin", headers })
-      .then(r => { if(!r.ok) throw new Error("file"); return r.blob(); })
+      .then(r => { if(!r.ok) throw new Error(r.status === 410 ? "expired" : "file"); return r.blob(); })
       .then(b => URL.createObjectURL(b));
     blobs.set(id, p);
     p.catch(() => blobs.delete(id));
@@ -66,10 +66,17 @@ export function initChat(){
       const url = await fileUrl(f.id);
       const a = document.createElement("a");
       a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
-    }catch{ showErr("Không tải được tệp. Bạn thử lại nhé."); }
+    }catch(e){ showErr(e && e.message === "expired" ? EXPIRED_TEXT : "Không tải được tệp. Bạn thử lại nhé."); }
     finally{ btn.disabled = false; }
   }
+  function expiredEl(f){
+    const p = document.createElement("p");
+    p.className = "cb-gone";
+    p.textContent = `${f.image ? "Ảnh" : "Tệp"} ${f.name}: ${EXPIRED_TEXT.toLowerCase()}`;
+    return p;
+  }
   function attachmentEl(f){
+    if(f.expired || (f.expiresAt && f.expiresAt <= Date.now())) return expiredEl(f);
     if(f.image){
       const wrap = document.createElement("button");
       wrap.type = "button"; wrap.className = "cb-img";
@@ -77,7 +84,8 @@ export function initChat(){
       const img = document.createElement("img");
       img.alt = f.name; img.decoding = "async";
       img.addEventListener("load", () => { if(log.scrollHeight - log.scrollTop - log.clientHeight < 260) log.scrollTop = log.scrollHeight; });
-      fileUrl(f.id).then(u => { img.src = u; }).catch(() => { wrap.textContent = `Không tải được ảnh ${f.name}`; });
+      wrap.title = keepText(f.expiresAt);
+      fileUrl(f.id).then(u => { img.src = u; }).catch(e => { wrap.replaceWith(e && e.message === "expired" ? expiredEl(f) : Object.assign(document.createElement("p"), { className: "cb-gone", textContent: `Không tải được ảnh ${f.name}` })); });
       wrap.append(img);
       wrap.addEventListener("click", () => viewImage(f));
       return wrap;
@@ -86,7 +94,7 @@ export function initChat(){
     btn.type = "button"; btn.className = "cb-file";
     btn.title = "Tải tệp về máy";
     const n = document.createElement("b"); n.textContent = f.name;
-    const z = document.createElement("small"); z.textContent = `${sizeText(f.size)} · Tải về`;
+    const z = document.createElement("small"); z.textContent = `${sizeText(f.size)} · Tải về · ${keepText(f.expiresAt)}`;
     btn.append(n, z);
     btn.addEventListener("click", () => saveFile(f, btn));
     return btn;
@@ -269,7 +277,7 @@ export function initChat(){
           setOnline(statusEl.classList.contains("on"));
           resolve(true);
         }else{
-          showErr(j.error || (xhr.status === 413 ? `"${ck.name}" lớn hơn 20 MB.` : "Chưa gửi được tệp. Bạn thử lại nhé."));
+          showErr(j.error || (xhr.status === 413 ? `"${ck.name}" lớn hơn 90 MB.` : "Chưa gửi được tệp. Bạn thử lại nhé."));
           resolve(false);
         }
       });
