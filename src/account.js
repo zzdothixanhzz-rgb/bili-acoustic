@@ -5,7 +5,13 @@
 // Link đặt lại mật khẩu do chủ trang gửi có dạng /#dat-lai-mat-khau=<mã>; mở link là hiện ô đặt mật khẩu mới.
 // =========================================================================
 
+import { DOCS } from "./data.js";
+
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+// Ảnh bìa tài liệu (công khai) để đặt sách lên kệ "Sản phẩm của bạn".
+const COVERS = new Map(DOCS.filter(d => d.read && d.read.cover).map(d => [d.id, "/" + d.read.cover.replace(/^\/+/, "")]));
+const BOOK_ICON = `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6.6C10.2 5.3 7.6 4.7 4 4.9v13c3.6-.2 6.2.4 8 1.7 1.8-1.3 4.4-1.9 8-1.7v-13c-3.6-.2-6.2.4-8 1.7z"/><path d="M12 6.6v13"/></svg>`;
 
 export function initAccount({ toast }){
   const $ = id => document.getElementById(id);
@@ -22,15 +28,22 @@ export function initAccount({ toast }){
   function paintHeader(){
     if(user){
       const first = user.name.trim().split(/\s+/).pop();
-      loginBtn.innerHTML = `<span class="nm"></span>`;
-      loginBtn.firstChild.textContent = first;
-      loginBtn.setAttribute("aria-label", `Tài khoản của ${user.name}`);
-      acctBtn.setAttribute("aria-label", `Tài khoản của ${user.name}`);
+      // Nút có chuyển động nhẹ (vệt sáng, vòng toả, cuốn sách nhún) để khách thấy chỗ xem sản phẩm đã mua.
+      loginBtn.innerHTML = `<span class="shine" aria-hidden="true"></span>${BOOK_ICON}<span class="nm"></span>`;
+      loginBtn.querySelector(".nm").textContent = first;
+      loginBtn.classList.add("signed");
+      loginBtn.setAttribute("aria-label", `Tài khoản của ${user.name}: thông tin và sản phẩm đã mua`);
+      loginBtn.title = "Tài khoản và sản phẩm của bạn";
+      acctBtn.setAttribute("aria-label", `Tài khoản của ${user.name}: thông tin và sản phẩm đã mua`);
+      acctBtn.title = "Tài khoản và sản phẩm của bạn";
       acctBtn.classList.add("on");
     } else {
       loginBtn.textContent = "Đăng nhập";
+      loginBtn.classList.remove("signed");
       loginBtn.removeAttribute("aria-label");
+      loginBtn.removeAttribute("title");
       acctBtn.setAttribute("aria-label", "Đăng nhập");
+      acctBtn.removeAttribute("title");
       acctBtn.classList.remove("on");
     }
   }
@@ -56,6 +69,7 @@ export function initAccount({ toast }){
     signupForm.hidden = v !== "signup";
     resetForm.hidden = v !== "reset";
     accountView.hidden = !signedIn;
+    box.querySelector(".auth-panel").classList.toggle("is-account", signedIn);
     title.textContent = v === "login" ? "Đăng nhập" : v === "signup" ? "Tạo tài khoản" : v === "reset" ? "Đặt lại mật khẩu" : "Tài khoản của tôi";
     tabs.querySelectorAll("[role=tab]").forEach(t => {
       const on = t.dataset.authView === v;
@@ -204,33 +218,98 @@ export function initAccount({ toast }){
     });
   });
 
-  /* ---------- sản phẩm đã mua (chỉ xem) ---------- */
+  /* ---------- sản phẩm đã mua (chỉ xem): trình bày như một kệ sách ---------- */
+  const shelf = $("acOwned"), shelfCount = $("acOwnedCount");
+
+  // Một ô trên kệ: khoang có tấm ván gỗ, sách đứng trên ván, nhãn tên và nút tải nằm dưới ván.
+  function slot(cls){
+    const li = document.createElement("li"); li.className = cls;
+    const niche = document.createElement("div"); niche.className = "niche";
+    li.append(niche);
+    return { li, niche };
+  }
+  function shelfNote(text){
+    const { li, niche } = slot("slot note");
+    const p = document.createElement("p"); p.textContent = text;
+    niche.append(p);
+    shelf.replaceChildren(li);
+    shelfCount.textContent = "";
+  }
+  function book(it, i){
+    const { li, niche } = slot("slot");
+    li.style.setProperty("--i", i);
+    const cover = COVERS.get(it.itemId);
+    const vol = document.createElement("span");
+    vol.className = "vol" + (cover ? "" : " leather");
+    vol.setAttribute("aria-hidden", "true");
+    if(cover){
+      const img = document.createElement("img");
+      img.src = cover; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      img.width = 480; img.height = 680;
+      vol.append(img);
+    } else {
+      const s = document.createElement("span"); s.className = "vt"; s.textContent = it.title;
+      vol.append(s);
+    }
+    niche.append(vol);
+
+    const label = document.createElement("div"); label.className = "label";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = it.title; t.title = it.title;
+    // Loại và ngày cấp luôn chiếm hai dòng cố định để mọi cuốn trên kệ thẳng hàng.
+    const m = document.createElement("span"); m.className = "m num";
+    const k = document.createElement("span"); k.textContent = it.kind === "course" ? "Khoá học" : "Tài liệu";
+    const dt = document.createElement("span"); dt.textContent = `Cấp ngày ${vnDate(it.grantedAt)}`;
+    m.append(k, dt);
+    label.append(t, m);
+    if(it.file){
+      // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
+      const a = document.createElement("a");
+      a.className = "dl"; a.href = `/api/auth/download?item=${encodeURIComponent(it.itemId)}`; a.rel = "nofollow";
+      a.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span></span>`;
+      a.lastChild.textContent = `Tải .zip · ${mb(it.file.size)}`;
+      a.setAttribute("aria-label", `Tải bộ tài liệu ${it.title}, file zip ${mb(it.file.size)}`);
+      label.append(a);
+    }
+    li.append(label);
+    return li;
+  }
+  // Số cột kệ đang hiện (0 khi hộp thoại đang ẩn).
+  function colCount(){
+    if(!shelf.offsetWidth) return 0;
+    const v = getComputedStyle(shelf).gridTemplateColumns.trim();
+    return !v || v.includes("(") ? 0 : v.split(/\s+/).length;
+  }
+  // Lấp chỗ trống ở hàng cuối để tấm ván chạy hết bề ngang kệ.
+  function fillRow(){
+    shelf.querySelectorAll(".slot.filler").forEach(f => f.remove());
+    const books = shelf.querySelectorAll(".slot:not(.note)").length, cols = colCount();
+    if(!books || !cols) return;
+    const gap = (cols - books % cols) % cols;
+    for(let k = 0; k < gap; k++){
+      const { li } = slot("slot filler");
+      li.setAttribute("aria-hidden", "true");
+      shelf.append(li);
+    }
+  }
+  if("ResizeObserver" in window){
+    let cols = 0;
+    new ResizeObserver(() => { const c = colCount(); if(c && c !== cols){ cols = c; fillRow(); } }).observe(shelf);
+  } else {
+    addEventListener("resize", fillRow);
+  }
+
   async function loadOwned(){
-    const list = $("acOwned");
-    list.innerHTML = `<li class="muted">Đang tải…</li>`;
+    shelfNote("Đang tải kệ sách…");
     try{
       const r = await fetch("/api/auth/purchases", { headers: { Accept: "application/json" }, credentials: "same-origin" });
       const j = await r.json();
       if(!r.ok || !j.ok) throw new Error(String(r.status));
-      list.innerHTML = "";
-      if(!j.items.length){ list.innerHTML = `<li class="muted">Chưa có sản phẩm nào. Sau khi bạn thanh toán, Bili Acoustic sẽ ghi sản phẩm vào đây.</li>`; return; }
-      for(const it of j.items){
-        const li = document.createElement("li");
-        const t = document.createElement("span"); t.className = "t"; t.textContent = it.title;
-        const m = document.createElement("span"); m.className = "m num"; m.textContent = `${it.kind === "course" ? "Khoá học" : "Tài liệu"} · ${vnDate(it.grantedAt)}`;
-        li.append(t, m);
-        if(it.file){
-          // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
-          const a = document.createElement("a");
-          a.className = "dl"; a.href = `/api/auth/download?item=${encodeURIComponent(it.itemId)}`; a.rel = "nofollow";
-          a.textContent = `Tải bộ tài liệu (.zip, ${mb(it.file.size)})`;
-          a.setAttribute("aria-label", `Tải bộ tài liệu ${it.title}, file zip ${mb(it.file.size)}`);
-          li.append(a);
-        }
-        list.append(li);
-      }
+      if(!j.items.length){ shelfNote("Kệ sách còn trống. Sau khi bạn thanh toán, Bili Acoustic sẽ đặt sản phẩm lên đây."); return; }
+      shelf.replaceChildren(...j.items.map(book));
+      shelfCount.textContent = `${j.items.length} sản phẩm`;
+      fillRow();
     }catch{
-      list.innerHTML = `<li class="muted">Chưa tải được danh sách. Vui lòng thử lại sau.</li>`;
+      shelfNote("Chưa tải được kệ sách. Vui lòng thử lại sau.");
     }
   }
 
