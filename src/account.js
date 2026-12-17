@@ -255,7 +255,11 @@ export function initAccount({ toast }){
 
     const label = document.createElement("div"); label.className = "label";
     const t = document.createElement("span"); t.className = "t"; t.textContent = it.title; t.title = it.title;
-    const m = document.createElement("span"); m.className = "m num"; m.textContent = `${it.kind === "course" ? "Khoá học" : "Tài liệu"} · ${vnDate(it.grantedAt)}`;
+    // Loại và ngày cấp luôn chiếm hai dòng cố định để mọi cuốn trên kệ thẳng hàng.
+    const m = document.createElement("span"); m.className = "m num";
+    const k = document.createElement("span"); k.textContent = it.kind === "course" ? "Khoá học" : "Tài liệu";
+    const dt = document.createElement("span"); dt.textContent = `Cấp ngày ${vnDate(it.grantedAt)}`;
+    m.append(k, dt);
     label.append(t, m);
     if(it.file){
       // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
@@ -275,16 +279,15 @@ export function initAccount({ toast }){
     const v = getComputedStyle(shelf).gridTemplateColumns.trim();
     return !v || v.includes("(") ? 0 : v.split(/\s+/).length;
   }
-  // Lấp chỗ trống ở hàng cuối để tấm ván chạy hết bề ngang kệ; ô trống đầu tiên đặt một chặn sách.
+  // Lấp chỗ trống ở hàng cuối để tấm ván chạy hết bề ngang kệ.
   function fillRow(){
     shelf.querySelectorAll(".slot.filler").forEach(f => f.remove());
     const books = shelf.querySelectorAll(".slot:not(.note)").length, cols = colCount();
     if(!books || !cols) return;
     const gap = (cols - books % cols) % cols;
     for(let k = 0; k < gap; k++){
-      const { li, niche } = slot("slot filler");
+      const { li } = slot("slot filler");
       li.setAttribute("aria-hidden", "true");
-      if(k === 0){ const e = document.createElement("span"); e.className = "bookend"; e.textContent = "B"; niche.append(e); }
       shelf.append(li);
     }
   }
