@@ -40,7 +40,7 @@ Khách thấy sản phẩm trong **Tài khoản của tôi** → **Sản phẩm 
 File .zip của từng tài liệu nằm trong kho riêng R2 `bili-acoustic-files` trên Cloudflare của chủ trang
 (bản xem trước và trang chính dùng chung kho này). Kho **không** bật truy cập công khai.
 
-- Khách đang có sản phẩm thấy dòng **Tải bộ tài liệu (.zip)** trong **Tài khoản của tôi** → **Sản phẩm của bạn**.
+- Khách đang có sản phẩm thấy nút **Tải .zip** dưới cuốn sách trên kệ trong **Tài khoản của tôi** → **Sản phẩm của bạn**.
 - Mỗi lần bấm tải, máy chủ kiểm khách đã đăng nhập và đang có sản phẩm đó. Người chưa mua, chưa đăng
   nhập, hay khách đã bị thu hồi mở link tải đều bị từ chối. Không có link cố định nào để chia sẻ.
 - Chủ trang tải file lên ở cuối trang `/quan-ly/`, mục **Bộ tài liệu tải về**: bấm **Tải lên** (hoặc
