@@ -22,7 +22,7 @@ hãy mở trang chủ một lần rồi chạy lại.
 
 Không có nút hay API nào trên trang ghi vào `site_owners`, nên khách không thể tự cho mình quyền này.
 Người không có tên trong bảng mở `/quan-ly/` chỉ thấy ô đăng nhập; mọi đường dẫn `/api/admin/*` trả
-"Không tìm thấy". Phiên của chủ trang phải đăng nhập trong vòng 12 giờ, quá thì đăng nhập lại.
+"Không tìm thấy". Phiên đăng nhập tự gia hạn: còn mở trang hay app trong vòng 90 ngày thì không bị đăng xuất. Mất máy thì dùng link đặt lại mật khẩu cho chính tài khoản mình để đăng xuất mọi máy.
 Mật khẩu tài khoản chủ trang là chìa khoá duy nhất, nên đặt mật khẩu dài và không dùng lại ở nơi khác.
 
 Gỡ quyền: `DELETE FROM site_owners WHERE email = 'email-cua-ban@vi-du.com';`

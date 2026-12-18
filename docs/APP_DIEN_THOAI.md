@@ -35,4 +35,4 @@ Tên mục có thể khác chút tuỳ phiên bản HyperOS và ngôn ngữ máy
 
 ## Tắt / đổi máy
 Bấm **Tắt trên máy này** trong app. Máy cũ bị gỡ app thì dòng đó tự xoá ở lần gửi sau.
-Chủ trang đăng nhập quá 12 giờ thì app hỏi đăng nhập lại (giống trang quản lý trên máy tính).
+App giữ đăng nhập: còn mở app trong vòng 90 ngày thì không phải đăng nhập lại. App vẫn có thể bị đăng xuất nếu xoá dữ liệu Chrome, dọn bộ nhớ Chrome trong Bảo mật / Dọn dẹp của Xiaomi, hoặc gỡ app.
