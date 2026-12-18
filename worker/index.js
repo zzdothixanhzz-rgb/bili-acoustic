@@ -11,7 +11,7 @@
 // =========================================================================
 
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
-import { handleAuth } from "./auth.js";
+import { handleAuth, renewedCookie } from "./auth.js";
 import { handleAdmin } from "./admin.js";
 import { handleChat } from "./chat.js";
 import { ensureSchema } from "./schema.js";
@@ -48,18 +48,7 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
     try {
-      if (url.pathname === "/api/contact/config") {
-        if (request.method !== "GET" && request.method !== "HEAD") return json({ ok: false, error: MSG.method }, 405, { Allow: "GET, HEAD" });
-        return json({ siteKey: env.TURNSTILE_SITE_KEY || null });
-      }
-      if (url.pathname.startsWith("/api/auth/")) return await handleAuth(request, env, url);
-      if (url.pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url, ctx);
-      if (url.pathname.startsWith("/api/chat/")) return await handleChat(request, env, url, ctx);
-      if (url.pathname === "/api/contact") {
-        if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
-        return await handleContact(request, env, url);
-      }
-      return json({ ok: false, error: MSG.notFound }, 404);
+      return withRenewedCookie(request, await route(request, env, url, ctx));
     } catch (err) {
       // Không log nội dung người dùng gửi, chỉ log loại lỗi.
       console.error("api_error", err && err.name);
@@ -79,6 +68,31 @@ export default {
 };
 
 /* ---------------------------------------------------------------------- */
+
+async function route(request, env, url, ctx) {
+  if (url.pathname === "/api/contact/config") {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ ok: false, error: MSG.method }, 405, { Allow: "GET, HEAD" });
+    return json({ siteKey: env.TURNSTILE_SITE_KEY || null });
+  }
+  if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, env, url);
+  if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url, ctx);
+  if (url.pathname.startsWith("/api/chat/")) return handleChat(request, env, url, ctx);
+  if (url.pathname === "/api/contact") {
+    if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
+    return handleContact(request, env, url);
+  }
+  return json({ ok: false, error: MSG.notFound }, 404);
+}
+
+// Phiên đăng nhập vừa được gia hạn (worker/auth.js): gửi kèm cookie mới hạn dài hơn,
+// trừ khi phản hồi đã tự đặt cookie (đăng nhập, đăng xuất).
+function withRenewedCookie(request, res) {
+  const cookie = renewedCookie(request);
+  if (!cookie || res.headers.has("Set-Cookie")) return res;
+  const out = new Response(res.body, res);
+  out.headers.append("Set-Cookie", cookie);
+  return out;
+}
 
 async function handleContact(request, env, url) {
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);

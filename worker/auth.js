@@ -18,7 +18,9 @@
 // Lưu trữ: Cloudflare D1, binding "DB" (khai trong wrangler.jsonc). Bảng tự tạo ở lần gọi đầu.
 // Mật khẩu: PBKDF2-SHA256, 100.000 vòng, muối ngẫu nhiên 16 byte. Không lưu mật khẩu gốc.
 // Phiên: token ngẫu nhiên 32 byte trong cookie HttpOnly + Secure + SameSite=Lax;
-//        CSDL chỉ lưu SHA-256 của token.
+//        CSDL chỉ lưu SHA-256 của token. Phiên tự gia hạn: còn dùng trong SESSION_DAYS ngày
+//        thì không bị đăng xuất (hạn trong CSDL lùi lại tối đa mỗi ngày một lần); cookie để
+//        COOKIE_DAYS ngày, còn hạn thật do CSDL quyết định. Đăng xuất xoá dòng phiên và cookie.
 // Chống dò mật khẩu: giới hạn số lần sai theo IP và theo email; đăng ký có Turnstile
 //        (khi đã cấu hình TURNSTILE_SECRET_KEY) và giới hạn theo IP.
 // Chống CSRF: POST phải có Origin cùng trang + Content-Type application/json.
@@ -31,8 +33,11 @@ import { createOrder, myOrders, cancelMyOrder } from "./orders.js";
 
 const MAX_BODY = 4 * 1024;
 const COOKIE = "__Host-bili_sid";
-const SESSION_DAYS = 30;
-const MAX_SESSIONS_PER_USER = 10;
+const SESSION_DAYS = 90;          // bỏ không dùng quá ngần này ngày thì phải đăng nhập lại
+const SESSION_MS = SESSION_DAYS * 86400 * 1000;
+const RENEW_EVERY_MS = 86400 * 1000; // gia hạn phiên trong CSDL tối đa mỗi ngày một lần
+const COOKIE_DAYS = 400;          // Chrome không giữ cookie lâu hơn 400 ngày
+const MAX_SESSIONS_PER_USER = 10; // quá số này thì bỏ phiên lâu không dùng nhất
 const PBKDF2_ITER = 100000; // mức tối đa Workers cho phép
 const MIN_PASS = 8, MAX_PASS = 128;
 
@@ -280,37 +285,56 @@ async function reset(body, env, url, ip) {
 /* ---------- sessions ---------- */
 
 // Dùng chung với worker/admin.js: người đang đăng nhập và tuổi của phiên.
+// Mỗi lần dùng, phiên được lùi hạn thêm SESSION_DAYS ngày (ghi CSDL tối đa mỗi ngày một lần).
 export async function sessionInfo(request, env) {
   const token = readCookie(request);
   if (!token) return null;
+  const id = await sha256hex(token);
+  const now = Date.now();
   const row = await env.DB.prepare(
-    `SELECT u.id, u.name, u.email, u.created_at, s.created_at AS session_at FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.name, u.email, u.created_at, s.created_at AS session_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.id = ? AND s.expires_at > ?`
-  ).bind(await sha256hex(token), Date.now()).first();
-  return row ? { userId: row.id, name: row.name, email: row.email, createdAt: row.created_at, sessionAt: row.session_at } : null;
+  ).bind(id, now).first();
+  if (!row) return null;
+  if (await renew(env.DB, id, row.expires_at, now)) renewed.set(request, sessionCookie(token));
+  return { userId: row.id, name: row.name, email: row.email, createdAt: row.created_at, sessionAt: row.session_at };
 }
 
 async function currentUser(request, env) {
-  const token = readCookie(request);
-  if (!token) return null;
-  const row = await env.DB.prepare(
-    `SELECT u.name, u.email, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.id = ? AND s.expires_at > ?`
-  ).bind(await sha256hex(token), Date.now()).first();
-  return row ? { name: row.name, email: row.email, createdAt: row.created_at } : null;
+  const s = await sessionInfo(request, env);
+  return s ? { name: s.name, email: s.email, createdAt: s.createdAt } : null;
+}
+
+async function renew(db, id, expiresAt, now) {
+  if (now + SESSION_MS - expiresAt < RENEW_EVERY_MS) return false;
+  try {
+    await db.prepare("UPDATE sessions SET expires_at = ? WHERE id = ?").bind(now + SESSION_MS, id).run();
+    return true;
+  } catch { return false; } // gia hạn hỏng lần này thì lần sau làm lại; không chặn người dùng
+}
+
+// Phiên vừa được gia hạn trong yêu cầu này: worker/index.js gửi lại cookie cùng token để
+// trình duyệt cũng lùi hạn cookie (phiên cũ trước đây chỉ có cookie 30 ngày).
+const renewed = new WeakMap();
+export function renewedCookie(request) {
+  return renewed.get(request) || null;
+}
+
+function sessionCookie(token) {
+  return `${COOKIE}=${token}; Max-Age=${COOKIE_DAYS * 86400}; Path=/; HttpOnly; Secure; SameSite=Lax`;
 }
 
 async function startSession(db, userId, now, url) {
   const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
-  const expires = now + SESSION_DAYS * 86400 * 1000;
+  const expires = now + SESSION_MS;
   await db.batch([
     db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now),
     db.prepare(`DELETE FROM sessions WHERE user_id = ? AND id NOT IN
-      (SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?)`).bind(userId, userId, MAX_SESSIONS_PER_USER - 1),
+      (SELECT id FROM sessions WHERE user_id = ? ORDER BY expires_at DESC LIMIT ?)`).bind(userId, userId, MAX_SESSIONS_PER_USER - 1),
     db.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256hex(token), userId, now, expires),
     db.prepare("DELETE FROM auth_limits WHERE reset_at <= ?").bind(now),
   ]);
-  return `${COOKIE}=${token}; Max-Age=${SESSION_DAYS * 86400}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+  return sessionCookie(token);
 }
 
 function clearCookie() {

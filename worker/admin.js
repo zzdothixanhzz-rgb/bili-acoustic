@@ -27,7 +27,7 @@
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
 // Người khác (khách, khách vãng lai) nhận 404 như thể đường dẫn không tồn tại.
-// Phiên của chủ trang phải mới đăng nhập trong 12 giờ, quá thì phải đăng nhập lại.
+// Chủ trang dùng chung phiên tự gia hạn của worker/auth.js: app trên điện thoại không tự đăng xuất.
 // POST phải cùng trang (Origin) và là JSON, như /api/auth/*.
 // Không có API nào sửa nội dung trang.
 // =========================================================================
@@ -42,13 +42,11 @@ import { getVapid, validEndpoint, pushToOwners } from "./push.js";
 import { adminOrders, markPaid, adminCancel } from "./orders.js";
 
 const MAX_BODY = 6 * 1024;
-const OWNER_FRESH_MS = 12 * 3600 * 1000;
 const RESET_HOURS = 24;
 
 const MSG = {
   notFound: "Không tìm thấy.",
   method: "Phương thức không được hỗ trợ.",
-  reauth: "Phiên đăng nhập đã quá 12 giờ. Vui lòng đăng nhập lại để quản lý.",
   badOrigin: "Yêu cầu không hợp lệ. Vui lòng tải lại trang rồi thử lại.",
   badType: "Dữ liệu gửi lên không đúng định dạng.",
   tooLarge: "Dữ liệu gửi lên quá dài.",
@@ -81,7 +79,6 @@ export async function handleAdmin(request, env, url, ctx) {
   await ensureSchema(env.DB);
   const owner = await ownerOf(request, env);
   if (!owner) return json({ ok: false, error: MSG.notFound }, 404);
-  if (Date.now() - owner.sessionAt > OWNER_FRESH_MS) return json({ ok: false, reauth: true, error: MSG.reauth }, 401);
 
   if (route === "me") return json({
     ok: true,
