@@ -9,12 +9,13 @@ import { initContactForm } from "./contact.js";
 import { initAccount } from "./account.js";
 import { initChat } from "./chat.js";
 import { initCheckout } from "./checkout.js";
+import { t, setText, vnd, fmtDay, article, onLang, initLang, restoreLang } from "./i18n.js";
 
-const vnd = n => n.toLocaleString("vi-VN") + "₫";
 const $ = s => document.querySelector(s);
 const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 let filter = "all", query = "";
 const cart = [];
+initLang(() => toast(t("Chưa tải được ngôn ngữ này. Kiểm tra mạng rồi thử lại.")));
 
 let tt;
 function toast(msg){ const el=$("#toast"); el.textContent=msg; el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true, 2600); }
@@ -48,7 +49,7 @@ function foil(cat, seed){
 function counts(cat){ return cat==="news" ? NEWS.length : DOCS.filter(d=>d.cat===cat).length; }
 function renderChips(){
   const order=["all","aut","loa","fix","thd","data","news"];
-  $("#chips").innerHTML = order.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${filter===c}"${c==="all"?"":` aria-label="Quầy ${CATS[c].name}, ${counts(c)}"`}>${c==="all"?"Toàn cảnh":CATS[c].name}${c==="all"?"":`<span class="n num" aria-hidden="true">${counts(c)}</span>`}</button>`).join("");
+  $("#chips").innerHTML = order.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${filter===c}"${c==="all"?"":` aria-label="${t("Quầy {name}", {name:t(CATS[c].name)})}, ${counts(c)}"`}>${c==="all"?t("Toàn cảnh"):t(CATS[c].name)}${c==="all"?"":`<span class="n num" aria-hidden="true">${counts(c)}</span>`}</button>`).join("");
   const row=$("#chips"), on=row.querySelector('[aria-pressed="true"]');
   if(on && row.scrollWidth>row.clientWidth){
     const l=on.offsetLeft-row.offsetLeft, r=l+on.offsetWidth;
@@ -67,25 +68,27 @@ addEventListener("resize", railEdges);
 $("#chips").addEventListener("click", e => { const b=e.target.closest(".chip"); if(b) choose(b.dataset.cat); });
 
 /* ---------- docs ---------- */
+/* Tìm được bằng cả tiếng Việt lẫn ngôn ngữ đang hiện. */
+const docText = d => [d.t, d.d, CATS[d.cat].name].flatMap(s => [s, t(s)]).join(" ").toLowerCase();
 function renderDocs(){
   const q = query.trim().toLowerCase();
-  const list = DOCS.filter(d => (filter==="all"||filter==="news"||d.cat===filter) && (!q || (d.t+" "+d.d+" "+CATS[d.cat].name).toLowerCase().includes(q)));
+  const list = DOCS.filter(d => (filter==="all"||filter==="news"||d.cat===filter) && (!q || docText(d).includes(q)));
   $("#docGrid").innerHTML = list.length ? list.map(d => `
     <article class="doc">
-      ${d.read ? `<button class="book real" data-read-doc="${d.id}" aria-label="Đọc thử tài liệu ${esc(d.t)}"><img src="${d.read.cover}" alt="" loading="lazy"><span class="ribbon">Đọc thử</span></button>` : `<div class="book" style="background:linear-gradient(160deg, color-mix(in srgb, var(--leather-${d.cat}) 80%, #fff 6%), var(--leather-${d.cat}) 55%, color-mix(in srgb, var(--leather-${d.cat}) 70%, #000))">
+      ${d.read ? `<button class="book real" data-read-doc="${d.id}" aria-label="${t("Đọc thử tài liệu {title}", {title:esc(t(d.t))})}"><img src="${d.read.cover}" alt="" loading="lazy"><span class="ribbon">${t("Đọc thử")}</span></button>` : `<div class="book" style="background:linear-gradient(160deg, color-mix(in srgb, var(--leather-${d.cat}) 80%, #fff 6%), var(--leather-${d.cat}) 55%, color-mix(in srgb, var(--leather-${d.cat}) 70%, #000))">
         <span class="pub">BILI ACOUSTIC</span>
         ${foil(d.cat, +d.id.slice(1))}
-        <span class="ct">${esc(d.t)}</span>
-        <span class="pg num">${d.p} TRANG</span>
+        <span class="ct">${esc(t(d.t))}</span>
+        <span class="pg num">${t("{n} TRANG", {n:d.p})}</span>
       </div>`}
-      <p class="meta">${esc(CATS[d.cat].name)} · ${esc(d.x)}</p>
-      <h3>${esc(d.t)}</h3>
-      <p class="desc">${esc(d.d)}</p>
-      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">Đọc thử<span class="rl-long"> ${Math.min(PREVIEW_PAGES, d.read.pages)} trang đầu</span> →</button>` : ""}
-      <div class="row"><span class="price num">${vnd(d.price)}</span><button class="btn sm line" data-add="${d.id}">Thêm vào giỏ</button></div>
-    </article>`).join("") : `<p class="empty">Không có tài liệu khớp “${esc(query)}”. Thử từ khoá khác, ví dụ “THD” hoặc “GRR”.</p>`;
-  const scope = (filter==="all"||filter==="news") ? "tất cả các quầy" : "Quầy "+CATS[filter].name;
-  $("#docStatus").innerHTML = `Đang xem <b>${scope}</b> · <span class="num">${list.length}</span> tài liệu` + ((filter!=="all"&&filter!=="news")||q ? ` · <button class="linkish" id="resetF">Xem tất cả</button>` : "");
+      <p class="meta">${esc(t(CATS[d.cat].name))} · ${esc(t(d.x))}</p>
+      <h3>${esc(t(d.t))}</h3>
+      <p class="desc">${esc(t(d.d))}</p>
+      ${d.read ? `<button class="readlink" data-read-doc="${d.id}">${t("Đọc thử")}<span class="rl-long"> ${t("{n} trang đầu", {n:Math.min(PREVIEW_PAGES, d.read.pages)})}</span> →</button>` : ""}
+      <div class="row"><span class="price num">${vnd(d.price)}</span><button class="btn sm line" data-add="${d.id}">${t("Thêm vào giỏ")}</button></div>
+    </article>`).join("") : `<p class="empty">${t("Không có tài liệu khớp “{q}”. Thử từ khoá khác, ví dụ “THD” hoặc “GRR”.", {q:esc(query)})}</p>`;
+  const scope = (filter==="all"||filter==="news") ? t("tất cả các quầy") : t("Quầy {name}", {name:t(CATS[filter].name)});
+  $("#docStatus").innerHTML = t("Đang xem <b>{scope}</b> · <span class=\"num\">{n}</span> tài liệu", {scope, n:list.length}) + ((filter!=="all"&&filter!=="news")||q ? ` · <button class="linkish" id="resetF">${t("Xem tất cả")}</button>` : "");
 }
 $("#docStatus").addEventListener("click", e => { if(e.target.id==="resetF"){ setQuery(""); choose("all", false); } });
 /* Header search (#q, desktop) and the docs-bar search (#q2, phones) share one query. */
@@ -97,7 +100,7 @@ $("#q2").addEventListener("keydown", e => { if(e.key==="Enter") e.target.blur();
 /* ---------- phone docs bar: sticky search + counter picker ---------- */
 function renderDocCat(){
   const order=["all","aut","loa","fix","thd","data"], cur = filter==="news" ? "all" : filter;
-  $("#docCat").innerHTML = order.map(c => `<option value="${c}"${c===cur?" selected":""}>${c==="all"?"Tất cả quầy":CATS[c].name} (${c==="all"?DOCS.length:counts(c)})</option>`).join("");
+  $("#docCat").innerHTML = order.map(c => `<option value="${c}"${c===cur?" selected":""}>${c==="all"?t("Tất cả quầy"):t(CATS[c].name)} (${c==="all"?DOCS.length:counts(c)})</option>`).join("");
 }
 $("#docCat").addEventListener("change", e => { choose(e.target.value, false); toListTop(); });
 /* When the bar is stuck to the top, bring the first result into view after a change. */
@@ -109,25 +112,33 @@ function topbarH(){ document.documentElement.style.setProperty("--topbar-h", $("
 addEventListener("resize", topbarH); topbarH();
 
 /* ---------- courses & news ---------- */
+function renderCourses(){
 $("#courseGrid").innerHTML = COURSES.map(c => `
   <article class="course ${c.state==="ended"?"ended":""}">
-    <span class="pill ${c.state}">${STATE_LABEL[c.state]}</span>
-    <h3>${esc(c.t)}</h3>
-    <p class="desc">${esc(c.d)}</p>
-    <dl class="facts"><dt>Thời lượng</dt><dd>${c.dur}</dd><dt>Hình thức</dt><dd>${c.mode}</dd><dt>Khai giảng</dt><dd class="num">${c.start}</dd></dl>
-    <div class="row">${c.price ? `<span class="price num">${vnd(c.price)}</span><button class="btn sm" data-add="${c.id}">Giữ chỗ</button>` : `<span class="status">Tư liệu khoá học</span><a class="btn sm line" href="#lien-he">Liên hệ</a>`}</div>
+    <span class="pill ${c.state}">${t(STATE_LABEL[c.state])}</span>
+    <h3>${esc(t(c.t))}</h3>
+    <p class="desc">${esc(t(c.d))}</p>
+    <dl class="facts"><dt>${t("Thời lượng")}</dt><dd>${t(c.dur)}</dd><dt>${t("Hình thức")}</dt><dd>${t(c.mode)}</dd><dt>${t("Khai giảng")}</dt><dd class="num">${fmtDay(c.start)}</dd></dl>
+    <div class="row">${c.price ? `<span class="price num">${vnd(c.price)}</span><button class="btn sm" data-add="${c.id}">${t("Giữ chỗ")}</button>` : `<span class="status">${t("Tư liệu khoá học")}</span><a class="btn sm line" href="#lien-he">${t("Liên hệ")}</a>`}</div>
   </article>`).join("");
-$("#newsList").innerHTML = NEWS.map(n => `<article><time class="num">${n.d}</time><div><h3>${esc(n.t)}${n.free?'<span class="tag">MIỄN PHÍ</span>':""}</h3>${n.sum?`<p class="sum">${esc(n.sum)}</p>`:""}<a class="more" href="#tin-tuc/${n.id}" data-read="${n.id}">Đọc tiếp →</a></div></article>`).join("");
+}
+function renderNews(){
+$("#newsList").innerHTML = NEWS.map(article).map(n => `<article><time class="num">${fmtDay(n.d)}</time><div><h3>${esc(n.t)}${n.free?`<span class="tag">${t("MIỄN PHÍ")}</span>`:""}</h3>${n.sum?`<p class="sum">${esc(n.sum)}</p>`:""}<a class="more" href="#tin-tuc/${n.id}" data-read="${n.id}">${t("Đọc tiếp")} →</a></div></article>`).join("");
+}
 
 /* ---------- news article view (#tin-tuc/<id>) ---------- */
-let arLast;
-function openArticle(id){
-  const n = NEWS.find(x=>x.id===id); if(!n) return false;
-  if($("#article").hidden) arLast = document.activeElement;
-  $("#arTitleBar").textContent = n.t; $("#arTitle").textContent = n.t; $("#arDate").textContent = n.d;
+let arLast, arId;
+function fillArticle(){
+  const n = article(NEWS.find(x=>x.id===arId));
+  $("#arTitleBar").textContent = n.t; $("#arTitle").textContent = n.t; $("#arDate").textContent = fmtDay(n.d);
   $("#arContent").innerHTML = n.body;
-  $("#article").hidden = false; document.body.style.overflow = "hidden"; $("#arScroll").scrollTop = 0; $("#arClose").focus();
   document.title = n.t + " · Bili Acoustic";
+}
+function openArticle(id){
+  if(!NEWS.some(x=>x.id===id)) return false;
+  if($("#article").hidden) arLast = document.activeElement;
+  arId = id; fillArticle();
+  $("#article").hidden = false; document.body.style.overflow = "hidden"; $("#arScroll").scrollTop = 0; $("#arClose").focus();
   return true;
 }
 function closeArticle(toHash){
@@ -145,12 +156,12 @@ $("#article").addEventListener("click", e => { const a = e.target.closest("[data
 function findItem(id){ return DOCS.find(d=>d.id===id) || COURSES.find(c=>c.id===id); }
 function renderCart(){
   $("#cartCount").textContent = cart.length; $("#cartCount").hidden = !cart.length;
-  $("#cartList").innerHTML = cart.length ? cart.map(id => { const it=findItem(id); return `<div class="ci"><span class="t">${esc(it.t)}</span><span class="p num">${vnd(it.price)}</span><span class="k">${id.startsWith("c")?"KHOÁ HỌC":"TÀI LIỆU PDF"}</span><button data-rm="${id}">Bỏ khỏi giỏ</button></div>`; }).join("") : `<p class="note">Giỏ đang trống. Chọn một tài liệu và bấm “Thêm vào giỏ”.</p>`;
+  $("#cartList").innerHTML = cart.length ? cart.map(id => { const it=findItem(id); return `<div class="ci"><span class="t">${esc(t(it.t))}</span><span class="p num">${vnd(it.price)}</span><span class="k">${id.startsWith("c")?t("KHOÁ HỌC"):t("TÀI LIỆU PDF")}</span><button data-rm="${id}">${t("Bỏ khỏi giỏ")}</button></div>`; }).join("") : `<p class="note">${t("Giỏ đang trống. Chọn một tài liệu và bấm “Thêm vào giỏ”.")}</p>`;
   $("#cartTotal").textContent = vnd(cart.reduce((s,id)=>s+findItem(id).price,0));
   $("#checkout").disabled = !cart.length; $("#checkout").style.opacity = cart.length?1:.5;
 }
 document.addEventListener("click", e => {
-  const a = e.target.closest("[data-add]"); if(a){ const id=a.dataset.add; if(cart.includes(id)) toast("Món này đã có trong giỏ."); else { cart.push(id); renderCart(); toast("Đã thêm: "+findItem(id).t); } }
+  const a = e.target.closest("[data-add]"); if(a){ const id=a.dataset.add; if(cart.includes(id)) toast(t("Món này đã có trong giỏ.")); else { cart.push(id); renderCart(); toast(t("Đã thêm: {title}", {title:t(findItem(id).t)})); } }
   const r = e.target.closest("[data-rm]"); if(r){ cart.splice(cart.indexOf(r.dataset.rm),1); renderCart(); $("#checkoutNote").hidden=true; }
 });
 function openCart(o){ $("#drawer").hidden=!o; $("#scrim").hidden=!o; if(o) $("#closeCart").focus(); }
@@ -162,28 +173,33 @@ $("#checkout").onclick=()=>{
     onError: (msg, data) => {
       // Món đã có trong tài khoản thì bỏ khỏi giỏ cho khách đỡ phải tự bỏ.
       if(data && Array.isArray(data.owned)){ for(const id of data.owned){ const i = cart.indexOf(id); if(i >= 0) cart.splice(i, 1); } renderCart(); }
-      note.textContent = msg; note.hidden = false;
+      setText(note, msg); note.hidden = false;
     },
   });
 };
 document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(!$("#reader").hidden){ closeReader(); return; } if(!$("#article").hidden){ closeArticle(); return; } openCart(false); chat.close(); } });
 
 /* ---------- document reader ---------- */
-let rdObs, rdLast;
+let rdObs, rdLast, rdDoc, rdPage = 1;
+function rdCount(){ $("#rdCount").textContent = t("Trang {i} / {n} · đọc thử", {i:rdPage, n:Math.min(PREVIEW_PAGES, rdDoc.read.pages)}); }
+function rdEnd(){
+  const d = rdDoc, total = d.read.pages, n = Math.min(PREVIEW_PAGES, total);
+  return `<span class="caps">${t("Hết phần đọc thử")}</span>
+        <p>${t("Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.", {n, total})}</p>
+        <div class="rd-end-btns"><button class="btn sm line rd-add" type="button" data-add="${d.id}">${t("Thêm vào giỏ")} · ${vnd(d.price)}</button><button class="btn sm" type="button" data-rd-pay="${d.id}">${t("Thanh toán ngay")}</button><button class="btn sm line" type="button" data-rd-contact>${t("Liên hệ mua")}</button></div>`;
+}
 function openReader(id){
   const d = DOCS.find(x=>x.id===id); if(!d || !d.read) return;
-  rdLast = document.activeElement;
-  $("#rdTitle").textContent = d.t; $("#rdBuy").dataset.add = d.id;
+  rdLast = document.activeElement; rdDoc = d; rdPage = 1;
+  $("#rdTitle").textContent = t(d.t); $("#rdBuy").dataset.add = d.id;
   // Chỉ có ảnh của vài trang đầu trên trang công khai; bản đầy đủ nằm trong bộ .zip cho khách đã mua.
-  const total = d.read.pages, n = Math.min(PREVIEW_PAGES, total);
-  $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="Trang ${i+1}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("")
-    + `<div class="rd-end"><span class="caps">Hết phần đọc thử</span>
-        <p>Bạn vừa xem ${n} trang đầu trong ${total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.</p>
-        <div class="rd-end-btns"><button class="btn sm line rd-add" type="button" data-add="${d.id}">Thêm vào giỏ · ${vnd(d.price)}</button><button class="btn sm" type="button" data-rd-pay="${d.id}">Thanh toán ngay</button><button class="btn sm line" type="button" data-rd-contact>Liên hệ mua</button></div></div>`;
-  $("#rdCount").textContent = `Trang 1 / ${n} · đọc thử`;
+  const n = Math.min(PREVIEW_PAGES, d.read.pages);
+  $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="${t("Trang {i}", {i:i+1})}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("")
+    + `<div class="rd-end">${rdEnd()}</div>`;
+  rdCount();
   $("#reader").hidden = false; document.body.style.overflow = "hidden"; $("#rdPages").scrollTop = 0; $("#rdClose").focus();
   rdObs && rdObs.disconnect();
-  rdObs = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting) $("#rdCount").textContent = `Trang ${en.target.dataset.pg} / ${n} · đọc thử`; }), {root:$("#rdPages"), threshold:.5});
+  rdObs = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting){ rdPage = +en.target.dataset.pg; rdCount(); } }), {root:$("#rdPages"), threshold:.5});
   $("#rdPages").querySelectorAll("img").forEach(im => rdObs.observe(im));
 }
 function closeReader(){ $("#reader").hidden = true; document.body.style.overflow = ""; rdObs && rdObs.disconnect(); rdLast && rdLast.focus && rdLast.focus(); }
@@ -196,7 +212,7 @@ $("#rdPages").addEventListener("click", e => {
     const id = pay.dataset.rdPay;
     if(!cart.includes(id)){ cart.push(id); renderCart(); }
     closeReader(); openCart(true);
-    if(cart.length === 1) $("#checkout").click(); else { $("#checkout").focus(); toast("Giỏ còn món khác, bạn xem lại rồi bấm Thanh toán."); }
+    if(cart.length === 1) $("#checkout").click(); else { $("#checkout").focus(); toast(t("Giỏ còn món khác, bạn xem lại rồi bấm Thanh toán.")); }
     return;
   }
   if(!e.target.closest("[data-rd-contact]")) return;
@@ -209,7 +225,7 @@ $("#menuBtn").onclick=()=>{ const n=$("#nav"); n.classList.toggle("open"); $("#m
 $("#nav").addEventListener("click", e => { if(e.target.tagName==="A") $("#nav").classList.remove("open"); });
 
 /* ---------- showroom hotspots ---------- */
-const LABEL = k => k==="all" ? "Bàn trưng bày" : k==="desk" ? "Quầy tư vấn" : "Quầy "+CATS[k].name;
+const LABEL = k => k==="all" ? t("Bàn trưng bày") : k==="desk" ? t("Quầy tư vấn") : t("Quầy {name}", {name:t(CATS[k].name)});
 $("#hotspots").innerHTML = Object.entries(HOT).map(([k,poly]) =>
   `<polygon class="hot" data-cat="${k}" tabindex="0" role="button" aria-label="${LABEL(k)}" points="${poly.map(([x,y])=>(x*1800).toFixed(1)+","+(y*900).toFixed(1)).join(" ")}"/>`).join("");
 const stage=$("#stage"), tip=$("#tip");
@@ -219,7 +235,7 @@ stage.addEventListener("keydown", e => { const h=e.target.closest(".hot"); if(h 
 stage.addEventListener("mousemove", e => {
   const h=e.target.closest(".hot"); if(!h){ tip.hidden=true; return; }
   const k=h.dataset.cat;
-  const sub = k==="all" ? `Xem tất cả ${DOCS.length} tài liệu` : k==="desk" ? "Dịch vụ kỹ thuật và đặt lịch khảo sát" : k==="news" ? `${NEWS.length} bài mới nhất` : `${counts(k)} tài liệu đang bán`;
+  const sub = k==="all" ? t("Xem tất cả {n} tài liệu", {n:DOCS.length}) : k==="desk" ? t("Dịch vụ kỹ thuật và đặt lịch khảo sát") : k==="news" ? t("{n} bài mới nhất", {n:NEWS.length}) : t("{n} tài liệu đang bán", {n:counts(k)});
   tip.innerHTML=`<b>${LABEL(k)}</b>${sub}`; tip.hidden=false;
   tip.style.left=Math.min(e.clientX+16, innerWidth-256)+"px"; tip.style.top=(e.clientY+18)+"px";
 });
@@ -231,10 +247,24 @@ function choose(cat, scroll=true){
   document.querySelectorAll(".hot").forEach(h => h.classList.toggle("active", h.dataset.cat===cat && cat!=="all"));
   if(scroll) document.getElementById(cat==="news" ? "tin-tuc" : "tai-lieu").scrollIntoView({block:"start"});
 }
-renderChips(); renderDocs(); renderDocCat(); renderCart();
+renderChips(); renderDocs(); renderDocCat(); renderCourses(); renderNews(); renderCart();
+/* Đổi ngôn ngữ: vẽ lại phần dựng bằng JavaScript, giữ nguyên bộ lọc, giỏ hàng và trang đang mở. */
+onLang(() => {
+  renderChips(); renderDocs(); renderDocCat(); renderCourses(); renderNews(); renderCart();
+  document.querySelectorAll(".hot").forEach(h => h.setAttribute("aria-label", LABEL(h.dataset.cat)));
+  tip.hidden = true;
+  if(!$("#article").hidden) fillArticle();
+  if(!$("#reader").hidden){
+    $("#rdTitle").textContent = t(rdDoc.t); rdCount();
+    $("#rdPages .rd-end").innerHTML = rdEnd();
+    $("#rdPages").querySelectorAll("img").forEach(im => { im.alt = t("Trang {i}", {i:im.dataset.pg}); });
+  }
+  topbarH();
+});
 initContactForm();
 const account = initAccount({ toast });
 const chat = initChat();
 const checkout = initCheckout({ toast, account });
 account.setPayOpener(checkout.open);
 routeArticle();
+restoreLang();

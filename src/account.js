@@ -6,6 +6,7 @@
 // =========================================================================
 
 import { DOCS } from "./data.js";
+import { t, setText, vnd, num, fmtDate, locale, onLang } from "./i18n.js";
 
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -32,17 +33,17 @@ export function initAccount({ toast }){
       loginBtn.innerHTML = `<span class="shine" aria-hidden="true"></span>${BOOK_ICON}<span class="nm"></span>`;
       loginBtn.querySelector(".nm").textContent = first;
       loginBtn.classList.add("signed");
-      loginBtn.setAttribute("aria-label", `Tài khoản của ${user.name}: thông tin và sản phẩm đã mua`);
-      loginBtn.title = "Tài khoản và sản phẩm của bạn";
-      acctBtn.setAttribute("aria-label", `Tài khoản của ${user.name}: thông tin và sản phẩm đã mua`);
-      acctBtn.title = "Tài khoản và sản phẩm của bạn";
+      loginBtn.setAttribute("aria-label", t("Tài khoản của {name}: thông tin và sản phẩm đã mua", { name: user.name }));
+      loginBtn.title = t("Tài khoản và sản phẩm của bạn");
+      acctBtn.setAttribute("aria-label", t("Tài khoản của {name}: thông tin và sản phẩm đã mua", { name: user.name }));
+      acctBtn.title = t("Tài khoản và sản phẩm của bạn");
       acctBtn.classList.add("on");
     } else {
-      loginBtn.textContent = "Đăng nhập";
+      loginBtn.textContent = t("Đăng nhập");
       loginBtn.classList.remove("signed");
       loginBtn.removeAttribute("aria-label");
       loginBtn.removeAttribute("title");
-      acctBtn.setAttribute("aria-label", "Đăng nhập");
+      acctBtn.setAttribute("aria-label", t("Đăng nhập"));
       acctBtn.removeAttribute("title");
       acctBtn.classList.remove("on");
     }
@@ -59,7 +60,7 @@ export function initAccount({ toast }){
   }
 
   /* ---------- dialog ---------- */
-  function say(scope, text, kind){ const el = scope.querySelector(".form-status"); el.textContent = text || ""; el.className = "form-status" + (kind ? " " + kind : ""); }
+  function say(scope, text, kind){ const el = scope.querySelector(".form-status"); setText(el, text); el.className = "form-status" + (kind ? " " + kind : ""); }
 
   function show(v){
     view = v;
@@ -70,15 +71,15 @@ export function initAccount({ toast }){
     resetForm.hidden = v !== "reset";
     accountView.hidden = !signedIn;
     box.querySelector(".auth-panel").classList.toggle("is-account", signedIn);
-    title.textContent = v === "login" ? "Đăng nhập" : v === "signup" ? "Tạo tài khoản" : v === "reset" ? "Đặt lại mật khẩu" : "Tài khoản của tôi";
-    tabs.querySelectorAll("[role=tab]").forEach(t => {
-      const on = t.dataset.authView === v;
-      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    setText(title, v === "login" ? "Đăng nhập" : v === "signup" ? "Tạo tài khoản" : v === "reset" ? "Đặt lại mật khẩu" : "Tài khoản của tôi");
+    tabs.querySelectorAll("[role=tab]").forEach(tab => {
+      const on = tab.dataset.authView === v;
+      tab.setAttribute("aria-selected", on); tab.tabIndex = on ? 0 : -1;
     });
     if(signedIn){
       $("acName").textContent = user.name;
       $("acEmail").textContent = user.email;
-      $("acSince").textContent = vnDate(user.createdAt);
+      $("acSince").textContent = fmtDate(user.createdAt);
       loadOwned(); loadOrders();
     }
     if(v === "signup") prepareCaptcha();
@@ -110,8 +111,8 @@ export function initAccount({ toast }){
     if(e.target.closest("[data-auth-close]")) close();
     const v = e.target.closest("[data-auth-view]");
     if(v){ [loginForm, signupForm].forEach(s => say(s, "")); show(v.dataset.authView); focusFirst(); }
-    const t = e.target.closest(".pw-toggle");
-    if(t){ const inp = $(t.getAttribute("aria-controls")); const on = inp.type === "password"; inp.type = on ? "text" : "password"; t.textContent = on ? "Ẩn" : "Hiện"; t.setAttribute("aria-pressed", on); }
+    const eye = e.target.closest(".pw-toggle");
+    if(eye){ const inp = $(eye.getAttribute("aria-controls")); const on = inp.type === "password"; inp.type = on ? "text" : "password"; setText(eye, on ? "Ẩn" : "Hiện"); eye.setAttribute("aria-pressed", on); }
   });
   tabs.addEventListener("keydown", e => {
     if(e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -134,9 +135,9 @@ export function initAccount({ toast }){
     return new Promise((resolve, reject) => {
       let s = document.querySelector(`script[src="${TURNSTILE_SRC}"]`);
       if(!s){ s = document.createElement("script"); s.src = TURNSTILE_SRC; s.async = true; document.head.appendChild(s); }
-      const t = setInterval(() => { if(window.turnstile){ clearInterval(t); resolve(); } }, 100);
-      s.addEventListener("error", () => { clearInterval(t); reject(new Error("turnstile")); }, { once: true });
-      setTimeout(() => { clearInterval(t); window.turnstile ? resolve() : reject(new Error("turnstile")); }, 15000);
+      const iv = setInterval(() => { if(window.turnstile){ clearInterval(iv); resolve(); } }, 100);
+      s.addEventListener("error", () => { clearInterval(iv); reject(new Error("turnstile")); }, { once: true });
+      setTimeout(() => { clearInterval(iv); window.turnstile ? resolve() : reject(new Error("turnstile")); }, 15000);
     });
   }
   async function prepareCaptcha(){
@@ -144,8 +145,8 @@ export function initAccount({ toast }){
     try{
       await loadScript();
       widgetId = window.turnstile.render("#su-captcha", {
-        sitekey: siteKey, language: "vi", theme: "dark", action: "signup",
-        callback: t => { captchaToken = t; },
+        sitekey: siteKey, language: locale().turnstile, theme: "dark", action: "signup",
+        callback: token => { captchaToken = token; },
         "expired-callback": () => { captchaToken = ""; },
         "error-callback": () => { captchaToken = ""; },
       });
@@ -196,7 +197,7 @@ export function initAccount({ toast }){
       say(loginForm, "Đang đăng nhập…");
       const { ok, data } = await post("/api/auth/login", { email: email.value.trim(), password: pass.value });
       if(!ok){ say(loginForm, data.error || "Chưa đăng nhập được. Vui lòng thử lại.", "err"); pass.select(); return; }
-      signedIn(data.user, `Chào ${data.user.name}, bạn đã đăng nhập.`);
+      signedIn(data.user, t("Chào {name}, bạn đã đăng nhập.", { name: data.user.name }));
     });
   });
 
@@ -214,7 +215,7 @@ export function initAccount({ toast }){
         turnstileToken: captchaToken, website: $("su-website").value,
       });
       if(!ok){ say(signupForm, data.error || "Chưa tạo được tài khoản. Vui lòng thử lại.", "err"); resetCaptcha(); return; }
-      signedIn(data.user, `Đã tạo tài khoản. Chào ${data.user.name}!`);
+      signedIn(data.user, t("Đã tạo tài khoản. Chào {name}!", { name: data.user.name }));
     });
   });
 
@@ -230,7 +231,7 @@ export function initAccount({ toast }){
   }
   function shelfNote(text){
     const { li, niche } = slot("slot note");
-    const p = document.createElement("p"); p.textContent = text;
+    const p = document.createElement("p"); p.textContent = t(text);
     niche.append(p);
     shelf.replaceChildren(li);
     shelfCount.textContent = "";
@@ -248,26 +249,26 @@ export function initAccount({ toast }){
       img.width = 480; img.height = 680;
       vol.append(img);
     } else {
-      const s = document.createElement("span"); s.className = "vt"; s.textContent = it.title;
+      const s = document.createElement("span"); s.className = "vt"; s.textContent = t(it.title);
       vol.append(s);
     }
     niche.append(vol);
 
     const label = document.createElement("div"); label.className = "label";
-    const t = document.createElement("span"); t.className = "t"; t.textContent = it.title; t.title = it.title;
+    const name = document.createElement("span"); name.className = "t"; name.textContent = name.title = t(it.title);
     // Loại và ngày cấp luôn chiếm hai dòng cố định để mọi cuốn trên kệ thẳng hàng.
     const m = document.createElement("span"); m.className = "m num";
-    const k = document.createElement("span"); k.textContent = it.kind === "course" ? "Khoá học" : "Tài liệu";
-    const dt = document.createElement("span"); dt.textContent = `Cấp ngày ${vnDate(it.grantedAt)}`;
+    const k = document.createElement("span"); k.textContent = t(it.kind === "course" ? "Khoá học##một món" : "Tài liệu##một món");
+    const dt = document.createElement("span"); dt.textContent = t("Cấp ngày {date}", { date: fmtDate(it.grantedAt) });
     m.append(k, dt);
-    label.append(t, m);
+    label.append(name, m);
     if(it.file){
       // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
       const a = document.createElement("a");
       a.className = "dl"; a.href = `/api/auth/download?item=${encodeURIComponent(it.itemId)}`; a.rel = "nofollow";
       a.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span></span>`;
-      a.lastChild.textContent = `Tải .zip · ${mb(it.file.size)}`;
-      a.setAttribute("aria-label", `Tải bộ tài liệu ${it.title}, file zip ${mb(it.file.size)}`);
+      a.lastChild.textContent = `${t("Tải .zip")} · ${mb(it.file.size)}`;
+      a.setAttribute("aria-label", t("Tải bộ tài liệu {title}, file zip {size}", { title: t(it.title), size: mb(it.file.size) }));
       label.append(a);
     }
     li.append(label);
@@ -306,7 +307,7 @@ export function initAccount({ toast }){
       if(!r.ok || !j.ok) throw new Error(String(r.status));
       if(!j.items.length){ shelfNote("Kệ sách còn trống. Sau khi bạn thanh toán, Bili Acoustic sẽ đặt sản phẩm lên đây."); return; }
       shelf.replaceChildren(...j.items.map(book));
-      shelfCount.textContent = `${j.items.length} sản phẩm`;
+      shelfCount.textContent = t("{n} sản phẩm", { n: j.items.length });
       fillRow();
     }catch{
       shelfNote("Chưa tải được kệ sách. Vui lòng thử lại sau.");
@@ -324,12 +325,12 @@ export function initAccount({ toast }){
       wrap.hidden = !pending.length;
       list.replaceChildren(...pending.map(o => {
         const li = document.createElement("li");
-        const t = document.createElement("span"); t.className = "t"; t.textContent = o.items.map(i => i.title).join(", ");
-        const m = document.createElement("span"); m.className = "m num"; m.textContent = `${o.code} · ${o.amount.toLocaleString("vi-VN")}₫ · ${vnDate(o.createdAt)}`;
-        li.append(t, m);
+        const name = document.createElement("span"); name.className = "t"; name.textContent = o.items.map(i => t(i.title)).join(", ");
+        const m = document.createElement("span"); m.className = "m num"; m.textContent = `${o.code} · ${vnd(o.amount)} · ${fmtDate(o.createdAt)}`;
+        li.append(name, m);
         if(o.pay && payOpener){
           const b = document.createElement("button");
-          b.type = "button"; b.className = "linkish dl"; b.textContent = "Xem mã QR chuyển khoản";
+          b.type = "button"; b.className = "linkish dl"; b.textContent = t("Xem mã QR chuyển khoản");
           b.addEventListener("click", () => { close(); payOpener(o); });
           li.append(b);
         }
@@ -360,15 +361,25 @@ export function initAccount({ toast }){
       const { ok, data } = await post("/api/auth/reset", { token: resetToken, password: pass.value });
       if(!ok){ say(resetForm, data.error || "Chưa lưu được. Vui lòng thử lại.", "err"); return; }
       resetToken = ""; resetForm.reset();
-      signedIn(data.user, "Đã đổi mật khẩu. Bạn đã đăng nhập.");
+      signedIn(data.user, t("Đã đổi mật khẩu. Bạn đã đăng nhập."));
     });
   });
 
   $("logoutBtn").addEventListener("click", () => run(accountView, async () => {
     const { ok, data } = await post("/api/auth/logout");
     if(!ok){ say(accountView, data.error || "Chưa đăng xuất được. Vui lòng thử lại.", "err"); return; }
-    user = null; paintHeader(); close(); toast("Bạn đã đăng xuất.");
+    user = null; paintHeader(); close(); toast(t("Bạn đã đăng xuất."));
   }));
+
+  // Đổi ngôn ngữ: vẽ lại nút tài khoản, kệ sách và đơn đang hiện; ô xác minh chống spam dựng lại.
+  onLang(() => {
+    paintHeader();
+    if(user && !box.hidden && view === "account") show("account");
+    if(widgetId !== null && !busy){
+      window.turnstile.remove(widgetId); widgetId = null; captchaToken = "";
+      if(!box.hidden && view === "signup") prepareCaptcha();
+    }
+  });
 
   refresh().then(readResetLink);
 
@@ -378,7 +389,7 @@ export function initAccount({ toast }){
     openFor(v, why, then){
       afterSignIn = then || null;
       open(v);
-      const el = $("authWhy"); el.textContent = why || ""; el.hidden = !why;
+      const el = $("authWhy"); setText(el, why); el.hidden = !why;
     },
     refreshOrders: () => { if(user && !box.hidden && view === "account") loadOrders(); },
     setPayOpener: fn => { payOpener = fn; },
@@ -386,9 +397,5 @@ export function initAccount({ toast }){
 }
 
 function mb(bytes){
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`;
-}
-
-function vnDate(ms){
-  return new Date(ms).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${num(bytes / 1024 / 1024, { maximumFractionDigits: 1 })} MB`;
 }

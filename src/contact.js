@@ -4,6 +4,7 @@
 // script Turnstile chỉ tải khi form sắp vào màn hình.
 // =========================================================================
 import { COURSES } from "./data.js";
+import { t, setText, fmtDay, locale, onLang } from "./i18n.js";
 
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -16,11 +17,11 @@ export function initContactForm(){
   let widgetId = null, ready = false, configured = null, sending = false;
 
   // Ngày mong muốn: không cho chọn ngày đã qua (theo giờ máy người dùng).
-  const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
-  $f("cf-date").min = t.toISOString().slice(0, 10);
+  const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  $f("cf-date").min = now.toISOString().slice(0, 10);
 
   // Gợi ý ngày khai giảng khi khách chọn "Đào tạo" / "Mua tài liệu / khoá học" (đọc từ COURSES).
-  const today = t.toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
   const upcoming = COURSES.filter(c => {
     if(c.state === "ended") return false;
     const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(c.start || "");
@@ -31,13 +32,14 @@ export function initContactForm(){
   function updateCourseHint(){
     const show = upcoming.length && (service.value === "Đào tạo" || service.value === "Mua tài liệu / khoá học");
     courseHint.hidden = !show;
-    if(show) courseHint.textContent = "Lịch khai giảng sắp tới: " + upcoming.map(c => `${c.t} (${c.start})`).join(" · ");
+    if(show) courseHint.textContent = t("Lịch khai giảng sắp tới: {list}", { list: upcoming.map(c => `${t(c.t)} (${fmtDay(c.start)})`).join(" · ") });
   }
   service.addEventListener("change", updateCourseHint);
+  onLang(() => { updateCourseHint(); submit.textContent = t(sending ? "Đang gửi…" : "Gửi yêu cầu"); });
 
   msg.addEventListener("input", () => { count.textContent = `${msg.value.length} / 2000`; });
 
-  function say(text, kind){ status.textContent = text; status.className = "form-status" + (kind ? " " + kind : ""); }
+  function say(text, kind){ setText(status, text); status.className = "form-status" + (kind ? " " + kind : ""); }
 
   function showNotConfigured(){
     configured = false;
@@ -65,17 +67,23 @@ export function initContactForm(){
     });
   }
 
+  function renderCaptcha(siteKey){
+    widgetId = window.turnstile.render(box, {
+      sitekey: siteKey, theme: "dark", language: locale().turnstile, action: "contact",
+      "expired-callback": () => window.turnstile.reset(widgetId),
+    });
+  }
+
   async function setup(){
     const siteKey = await loadConfig();
     if(!siteKey){ showNotConfigured(); return; }
     configured = true;
     try{
       await loadScript();
-      widgetId = window.turnstile.render(box, {
-        sitekey: siteKey, theme: "dark", language: "vi", action: "contact",
-        "expired-callback": () => window.turnstile.reset(widgetId),
-      });
+      renderCaptcha(siteKey);
       ready = true;
+      // Đổi ngôn ngữ: dựng lại ô xác minh theo ngôn ngữ mới (trừ lúc đang gửi).
+      onLang(() => { if(!sending){ window.turnstile.remove(widgetId); renderCaptcha(siteKey); } });
     }catch{
       say("Không tải được bước xác minh chống spam. Vui lòng tải lại trang hoặc liên hệ qua email / điện thoại ở cuối trang.", "err");
     }
@@ -110,7 +118,7 @@ export function initContactForm(){
     body.turnstileToken = token;
 
     sending = true; submit.disabled = true; submit.setAttribute("aria-busy", "true");
-    const label = submit.textContent; submit.textContent = "Đang gửi…";
+    submit.textContent = t("Đang gửi…");
     say("Đang gửi yêu cầu…");
     try{
       const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
@@ -127,7 +135,7 @@ export function initContactForm(){
     }finally{
       // Mã Turnstile chỉ dùng được một lần: luôn lấy mã mới sau mỗi lần gửi.
       if(ready && window.turnstile) window.turnstile.reset(widgetId);
-      sending = false; submit.textContent = label; submit.removeAttribute("aria-busy");
+      sending = false; submit.textContent = t("Gửi yêu cầu"); submit.removeAttribute("aria-busy");
       if(configured !== false) submit.disabled = false;
     }
   });

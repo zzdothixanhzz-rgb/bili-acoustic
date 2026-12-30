@@ -76,6 +76,38 @@ button{font:inherit; color:inherit; cursor:pointer}
 }
 @media (max-width: 680px){ .search{display:none} .login-btn{display:none} .brand-name small{display:none} }
 
+/* ---------- chọn ngôn ngữ (VI / EN / CN) ----------
+   Màn rộng: ba nút liền nhau ở khoảng trống bên phải nút tài khoản (nằm ngoài khung 1200px, không đẩy các mục khác).
+   Màn vừa: ba nút trong khung. Từ 1100px trở xuống: một nút tròn ghi ngôn ngữ đang xem, bấm để mở danh sách. */
+.lang{position:relative; flex:none}
+.lang-cur{display:none}
+.lang-list{display:flex; border:1px solid var(--rule-gold); border-radius:19px; padding:3px; background:var(--ink)}
+.lang-list button{height:30px; min-width:34px; padding:0 8px; border:0; border-radius:15px; background:transparent; color:var(--stone); font:500 11px/1 var(--f-sans); letter-spacing:.1em; text-indent:.1em; transition:color .2s}
+.lang-list button:hover{color:var(--champagne)}
+.lang-list button[aria-pressed="true"]{background:linear-gradient(180deg, #d8b46a, #b48a43); color:var(--gold-ink); font-weight:600}
+.lang-list small{display:none}
+@media (min-width: 1480px){ .lang{margin-right:-126px; margin-left:4px} }
+@media (max-width: 1100px){
+  .lang-cur{display:grid; font:500 11px/1 var(--f-sans); letter-spacing:.08em}
+  .lang-cur span{margin-right:-.08em}
+  .lang-list{display:none; position:absolute; top:calc(100% + 10px); right:0; flex-direction:column; min-width:158px; border-radius:2px; padding:6px; background:var(--ink-2); box-shadow:0 18px 34px -16px #000}
+  .lang.open .lang-list{display:flex}
+  .lang-list button{display:flex; align-items:center; gap:12px; height:44px; padding:0 12px; border-radius:1px; text-align:left}
+  .lang-list small{display:block; font:400 13.5px/1 var(--f-sans); letter-spacing:0; text-indent:0}
+}
+@media (max-width: 960px){ .menu-btn{order:1} }
+@media (max-width: 680px){ .topbar .wrap{gap:12px} .bar-right{gap:8px} .lang-list{right:-46px} }
+@media (max-width: 350px){ .topbar .brand-name{display:none} }
+/* Đang tải bản dịch (index.html đặt lớp này, src/i18n.js gỡ). */
+.lang-wait body{visibility:hidden}
+/* Tiếng Trung: Cormorant và Be Vietnam Pro không có chữ Hán nên dùng thêm phông Hán, bỏ chữ nghiêng giả. */
+html[lang="zh-CN"]{
+  --f-serif:"Cormorant Garamond","Noto Serif SC","Songti SC","Source Han Serif SC","Microsoft YaHei",serif;
+  --f-sans:"Be Vietnam Pro","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+html[lang="zh-CN"] :is(h1 em, .vt, .cb-gone){font-style:normal}
+html[lang="zh-CN"] :is(.statement h1, .ar-body h1){line-height:1.28}
+
 /* ---------- chip rail ---------- */
 .rail{border-block:1px solid var(--rule); background:var(--ink)}
 /* One row. Labels drop the "Quầy" prefix so all seven fit on a desktop.
