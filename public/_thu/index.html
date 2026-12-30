@@ -2,7 +2,7 @@
 <script>
 // Trang thử tạm: khung điện thoại + trạng thái giả (đăng nhập, đơn, trò chuyện). Gỡ trước khi merge.
 // ?f=rộng.cao.ngôn-ngữ.đăng-nhập(1/0)~nút cần bấm~cuộn tới | khung tiếp theo
-const q=new URLSearchParams(location.search), box=document.createElement("div"); box.setAttribute("aria-hidden","true"); box.style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start";
+const q=new URLSearchParams(location.search), box=document.createElement("div"); box.setAttribute("aria-hidden","true"); box.inert=true;box.style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start";
 addEventListener("DOMContentLoaded",()=>document.body.append(box));
 q.get("f").split("|").forEach((spec,i)=>setTimeout(()=>frame(spec),i*2600));
 function frame(spec){ const [c0,A="",Y=""]=spec.split("~"), [W,H,L,U]=c0.split("."); localStorage.setItem("bili_lang",L);
@@ -11,12 +11,12 @@ const mock=`<script>(()=>{const day=Date.UTC(2026,11,5,3),T="Nhập môn đo ki�
 const order={code:"BILI12345678",status:"pending",amount:1290000,createdAt:day,items:[{itemId:"d1",title:T,price:1290000}],pay:{amount:1290000,content:"BILI12345678",bank:"Ngân hàng thử",account:"0000000000",name:"TEN THU",qr:"THU"}};
 const j=(b,s)=>Promise.resolve(new Response(JSON.stringify(b),{status:s||200,headers:{"Content-Type":"application/json"}}));const real=window.fetch.bind(window);
 window.fetch=(u,o)=>{u=String(u);if(!u.includes("/api/"))return real(u,o);
-if(u.includes("/auth/me"))return j({user:${U!=="0"}?{name:"Nguyen Thien",email:"thu@example.com",createdAt:day}:null,enabled:true,captchaSiteKey:null});
+if(u.includes("/auth/me"))return j({user:${U!=="0"}?{name:${U==="2"}?"Nguyen Thienthienthienthien":"Nguyen Thien",email:"thu@example.com",createdAt:day}:null,enabled:true,captchaSiteKey:null});
 if(u.includes("/purchases"))return j({ok:true,items:["d1","d4","d6","d9","d12"].map((id,i)=>({itemId:id,kind:"doc",title:[T,"THD và Rub & Buzz: đọc đúng, đặt ngưỡng đúng","Gage R&R cho hệ thống đo âm thanh","Tự động hoá báo cáo AUT bằng Excel và Python","Sổ tay vận hành trạm đo hằng ngày"][i],grantedAt:day,file:{size:5e6}}))});
 if(u.includes("/auth/orders"))return j({ok:true,orders:[order]});if(u.includes("/auth/order"))return j({ok:true,order,skipped:[]});
 if(u.includes("/contact/config"))return j({siteKey:null});
 if(u.includes("/chat/state"))return j({ok:true,enabled:true,conversation:null,messages:[],ownerOnline:false,unread:0,user:null});return j({ok:false,error:"Không tìm thấy."},404)}})()<\/script>`;
-fetch("/").then(r=>r.text()).then(h=>{const f=document.createElement("iframe");f.width=W;f.height=H;wrap.append(f);const d=f.contentDocument;d.open();d.write(h.replace("<head>","<head><base href=/>"+mock));d.close();
+fetch("/").then(r=>r.text()).then(h=>{const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.width=W;f.height=H;wrap.append(f);const d=f.contentDocument;d.open();d.write(h.replace("<head>","<head><base href=/>"+mock));d.close();
 const go=()=>{const $=s=>d.querySelector(s),c=s=>{const e=$(s);e&&e.click()};if(A)A.split(";").forEach((s,i)=>setTimeout(()=>c(s),300+i*400));if(Y)setTimeout(()=>{const e=$(Y);d.documentElement.style.scrollBehavior="auto";e.scrollIntoView()},1300);
 setTimeout(()=>{const r=document.createElement("pre");r.id="r";r.style="color:#fff;font:12px monospace;white-space:pre-wrap;margin:8px";const over=[...d.querySelectorAll("body *")].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>+W+1&&!e.closest(".stage,.rail,.hp")).slice(0,6).map(e=>e.tagName+"."+e.className);
 r.textContent="scrollW "+d.documentElement.scrollWidth+" / "+W+" | lang "+d.documentElement.lang+" | tràn: "+over.join(" ; ")+" | header "+[...d.querySelectorAll(".topbar .wrap > *, .bar-right > *")].filter(e=>e.offsetWidth).map(e=>(e.id||e.className)+":"+Math.round(e.getBoundingClientRect().left)+"-"+Math.round(e.getBoundingClientRect().right)).join(" ");wrap.append(r)},2500)};
