@@ -281,7 +281,7 @@ export default {
   "Khoá học##một món": "Course",
   "Tài liệu##một món": "Document",
   "Cấp ngày {date}": "Added {date}",
-  "Tải .zip": "Download .zip",
+  "Tải .zip": "Get .zip",
   "Tải bộ tài liệu {title}, file zip {size}": "Download {title}, zip file, {size}",
   "Đang tải kệ sách…": "Loading your bookshelf…",
   "Kệ sách còn trống. Sau khi bạn thanh toán, Bili Acoustic sẽ đặt sản phẩm lên đây.": "Your bookshelf is empty. After you pay, Bili Acoustic will place your products here.",

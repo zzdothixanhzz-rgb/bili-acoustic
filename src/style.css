@@ -100,7 +100,7 @@ button{font:inherit; color:inherit; cursor:pointer}
   .lang-list button{display:flex; align-items:center; gap:12px; height:44px; padding:0 12px; border-radius:1px; text-align:left}
   .lang-list small{display:block; font:400 13.5px/1 var(--f-sans); letter-spacing:0; text-indent:0}
 }
-@media (max-width: 1100px){ .topbar .wrap{gap:18px} .bar-right > .search{flex-basis:160px} .login-btn{max-width:140px} }
+@media (max-width: 1100px){ .topbar .wrap{gap:18px} .bar-right > .search{flex-basis:160px} .login-btn{max-width:138px} }
 @media (max-width: 960px){ .menu-btn{order:1} }
 @media (max-width: 680px){ .topbar .wrap{gap:12px} .bar-right{gap:8px} .lang-list{right:-46px} }
 @media (max-width: 350px){ .topbar .brand-name{display:none} }
