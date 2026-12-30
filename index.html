@@ -15,6 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="/src/style.css">
+<!-- Khách đã chọn EN / CN: ẩn trang trong lúc tải bản dịch để không loé chữ Việt (src/i18n.js gỡ ra; quá 2,5 giây thì tự hiện). -->
+<script>try{var l=localStorage.getItem("bili_lang");if(l==="en"||l==="cn"){var h=document.documentElement;h.classList.add("lang-wait");setTimeout(function(){h.classList.remove("lang-wait")},2500)}}catch(e){}</script>
 </head>
 <body>
 
@@ -44,6 +46,14 @@
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
+      <div class="lang" id="lang" role="group" aria-label="Chọn ngôn ngữ">
+        <button class="icon-btn lang-cur" type="button" aria-label="Chọn ngôn ngữ" aria-expanded="false" aria-controls="langList"><span>VI</span></button>
+        <div class="lang-list" id="langList">
+          <button type="button" data-lang="vi" lang="vi" aria-pressed="true" aria-label="VI, Tiếng Việt" title="Tiếng Việt">VI<small>Tiếng Việt</small></button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false" aria-label="EN, English" title="English">EN<small>English</small></button>
+          <button type="button" data-lang="cn" lang="zh-CN" aria-pressed="false" aria-label="CN, 中文" title="中文">CN<small>中文</small></button>
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -65,7 +75,7 @@
     <div class="wrap">
       <div class="orn caps"><i></i></div>
       <p class="caps" style="color:var(--gold)">Thư viện kỹ thuật âm thanh</p>
-      <h1>Đo đúng, hiểu đúng và <em>làm chủ chất lượng âm thanh</em> trên chuyền</h1>
+      <h1 data-i18n-html>Đo đúng, hiểu đúng và <em>làm chủ chất lượng âm thanh</em> trên chuyền</h1>
       <p class="lede">Tài liệu và khoá học về đo kiểm loa, micro, THD, Rub &amp; Buzz, hộp cách âm và phân tích dữ liệu đo. Viết từ kinh nghiệm vận hành trạm đo thật, kèm file mẫu để áp dụng ngay.</p>
       <div class="ctas"><a class="btn" href="#tai-lieu">Xem tài liệu</a><a class="btn line" href="#khoa-hoc">Lịch khoá học</a></div>
       <div class="marks"><span>Kèm file Excel và dữ liệu mẫu</span><span>Cập nhật miễn phí</span><span>Xuất hoá đơn VAT</span></div>
@@ -189,7 +199,7 @@
           <button class="btn" type="submit" id="cf-submit">Gửi yêu cầu</button>
           <p class="form-status" id="cf-status" role="status" aria-live="polite"></p>
         </div>
-        <p class="note full" id="cf-off" hidden>Form chưa được cấu hình nên tạm thời chưa gửi được. Vui lòng liên hệ trực tiếp qua email <span class="ph">zzdothixanhzz@gmail.com</span> hoặc điện thoại / Zalo <span class="ph">0328 225 886</span>.</p>
+        <p class="note full" id="cf-off" data-i18n-html hidden>Form chưa được cấu hình nên tạm thời chưa gửi được. Vui lòng liên hệ trực tiếp qua email <span class="ph">zzdothixanhzz@gmail.com</span> hoặc điện thoại / Zalo <span class="ph">0328 225 886</span>.</p>
       </form>
     </div>
   </section>
@@ -249,7 +259,7 @@
         <dt>Chủ tài khoản</dt><dd id="payName"></dd>
       </dl>
       <ul class="pay-items" id="payItems"></ul>
-      <p class="pay-note">Chuyển đúng số tiền và giữ nguyên nội dung là mã đơn. Khi Bili Acoustic xác nhận đã nhận tiền, sản phẩm sẽ hiện trong <b>Tài khoản của tôi</b>, mục Sản phẩm của bạn. Đơn này cũng nằm ở đó nếu bạn cần mở lại mã QR.</p>
+      <p class="pay-note" data-i18n-html>Chuyển đúng số tiền và giữ nguyên nội dung là mã đơn. Khi Bili Acoustic xác nhận đã nhận tiền, sản phẩm sẽ hiện trong <b>Tài khoản của tôi</b>, mục Sản phẩm của bạn. Đơn này cũng nằm ở đó nếu bạn cần mở lại mã QR.</p>
       <p class="form-status" role="alert" aria-live="assertive"></p>
       <button class="btn pay-done" type="button">Tôi đã chuyển khoản</button>
       <button class="linkish pay-cancel" type="button" id="payCancel">Huỷ đơn này</button>

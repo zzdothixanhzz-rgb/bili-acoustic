@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-assets.mjs && vite build",
+    "build": "node scripts/check-assets.mjs && node scripts/check-i18n.mjs && vite build",
     "preview": "vite preview",
-    "check": "node scripts/check-assets.mjs"
+    "check": "node scripts/check-assets.mjs && node scripts/check-i18n.mjs"
   },
   "engines": {
     "node": ">=18"

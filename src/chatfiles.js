@@ -3,6 +3,8 @@
 // của khách (src/chat.js) và trang quản lý (src/admin.js). Worker vẫn kiểm lại (worker/chatfiles.js).
 // =========================================================================
 
+import { t, num, fmtTime, fmtDayMonth } from "./i18n.js";
+
 const MAX_FILE = 90 * 1024 * 1024; // giống worker/chatfiles.js
 // Giống danh sách ở worker/chatfiles.js.
 const EXTS = new Set("jpg jpeg png webp gif heic heif pdf doc docx xls xlsx ppt pptx csv txt zip rar 7z wav mp3 m4a flac mp4 mov".split(" "));
@@ -20,18 +22,18 @@ function fileName(f){
   return n;
 }
 const extOf = n => (/\.([A-Za-z0-9]{1,5})$/.exec(n) || [])[1]?.toLowerCase() || "";
-export const sizeText = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+export const sizeText = b => b >= 1048576 ? `${num(b / 1048576, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 export function checkFile(f){
   const name = fileName(f);
-  if(!EXTS.has(extOf(name))) return { error: `Chưa nhận loại tệp "${name}". ${TYPE_HELP}` };
-  if(f.size > MAX_FILE) return { error: `"${name}" lớn hơn 90 MB. Bạn gửi tệp nhỏ hơn, hoặc gửi qua email nhé.` };
-  if(!f.size) return { error: `"${name}" là tệp trống.` };
+  if(!EXTS.has(extOf(name))) return { error: t("Chưa nhận loại tệp \"{name}\".", { name }) + " " + t(TYPE_HELP) };
+  if(f.size > MAX_FILE) return { error: t("\"{name}\" lớn hơn 90 MB. Bạn gửi tệp nhỏ hơn, hoặc gửi qua email nhé.", { name }) };
+  if(!f.size) return { error: t("\"{name}\" là tệp trống.", { name }) };
   return { name };
 }
 
 export const EXPIRED_TEXT = "Đã hết hạn · ảnh và tệp chỉ lưu 24 giờ";
 // "lưu đến 09:15 17/12" theo giờ của máy người xem.
 export function keepText(ms){
-  const d = new Date(ms), p = n => String(n).padStart(2, "0");
-  return `lưu đến ${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`;
+  const d = new Date(ms);
+  return t("lưu đến {at}", { at: `${fmtTime(d)} ${fmtDayMonth(d).replace("-", "/")}` });
 }
