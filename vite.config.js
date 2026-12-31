@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
+        thu: resolve(import.meta.dirname, "thu.html"),
         admin: resolve(import.meta.dirname, "quan-ly/index.html"),
       },
     },

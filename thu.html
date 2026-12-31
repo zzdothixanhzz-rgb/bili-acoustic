@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bili Acoustic</title>
+<meta name="description" content="Tài liệu, khoá học và dịch vụ kỹ thuật đo kiểm âm thanh cho nhà máy điện tử: loa, micro, THD, Rub & Buzz, hộp cách âm, Gage R&R.">
+<meta name="theme-color" content="#0b0a09">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bili Acoustic · Thư viện kỹ thuật âm thanh">
+<meta property="og:description" content="Đo đúng, hiểu đúng và làm chủ chất lượng âm thanh trên chuyền.">
+<meta property="og:image" content="/showroom.jpg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+<!-- Khách đã chọn EN / CN: ẩn trang trong lúc tải bản dịch để không loé chữ Việt (src/i18n.js gỡ ra; quá 2,5 giây thì tự hiện). -->
+<script>try{var l=localStorage.getItem("bili_lang");if(l==="en"||l==="cn"){var h=document.documentElement;h.classList.add("lang-wait");setTimeout(function(){h.classList.remove("lang-wait")},2500)}}catch(e){}</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Bili Acoustic, về đầu trang"><span class="seal">Bili</span><span class="brand-name"><b>BILI</b><small>ACOUSTIC</small></span></a>
+    <nav class="nav" id="nav" aria-label="Điều hướng chính">
+      <a href="#tai-lieu">Tài liệu</a>
+      <a href="#khoa-hoc">Khoá học</a>
+      <a href="#tin-tuc">Tin tức</a>
+      <a href="#dich-vu">Dịch vụ</a>
+      <a href="#dat-lich">Liên hệ</a>
+    </nav>
+    <div class="bar-right">
+      <label class="search" for="q">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Tìm tài liệu, khoá học…" autocomplete="off">
+      </label>
+      <button class="icon-btn" id="cartBtn" aria-label="Mở giỏ hàng">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span class="badge num" id="cartCount" hidden>0</span>
+      </button>
+      <button class="btn login-btn" id="loginBtn" aria-haspopup="dialog">Đăng nhập</button>
+      <button class="icon-btn acct-btn" id="acctBtn" aria-label="Đăng nhập" aria-haspopup="dialog">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="lang" id="lang" role="group" aria-label="Chọn ngôn ngữ">
+        <button class="icon-btn lang-cur" type="button" aria-label="Chọn ngôn ngữ" aria-expanded="false" aria-controls="langList"><span>VI</span></button>
+        <div class="lang-list" id="langList">
+          <button type="button" data-lang="vi" lang="vi" aria-pressed="true" aria-label="VI, Tiếng Việt" title="Tiếng Việt">VI<small>Tiếng Việt</small></button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false" aria-label="EN, English" title="English">EN<small>English</small></button>
+          <button type="button" data-lang="cn" lang="zh-CN" aria-pressed="false" aria-label="CN, 中文" title="中文">CN<small>中文</small></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="rail" aria-label="Chọn quầy"><div class="wrap" id="chips"></div></div>
+
+  <section class="hero" aria-label="Showroom Bili Acoustic: bấm vào từng quầy">
+    <div class="stage" id="stage">
+      <div class="scene">
+        <img src="/showroom.jpg?v=3" alt="Showroom Bili Acoustic: hai dãy tủ kính gỗ óc chó chứa tài liệu, loa và micro đo, cuối phòng là logo Bili Acoustic và quầy tư vấn có cặp loa tháp hai bên" width="1800" height="900">
+        <svg viewBox="0 0 1800 900" preserveAspectRatio="none" id="hotspots"></svg>
+      </div>
+    </div>
+    <p class="hint">Bấm vào một quầy để xem tài liệu, hoặc chọn quầy trên thanh phía trên</p>
+  </section>
+
+  <section class="statement">
+    <div class="wrap">
+      <div class="orn caps"><i></i></div>
+      <p class="caps" style="color:var(--gold)">Thư viện kỹ thuật âm thanh</p>
+      <h1 data-i18n-html>Đo đúng, hiểu đúng và <em>làm chủ chất lượng âm thanh</em> trên chuyền</h1>
+      <p class="lede">Tài liệu và khoá học về đo kiểm loa, micro, THD, Rub &amp; Buzz, hộp cách âm và phân tích dữ liệu đo. Viết từ kinh nghiệm vận hành trạm đo thật, kèm file mẫu để áp dụng ngay.</p>
+      <div class="ctas"><a class="btn" href="#tai-lieu">Xem tài liệu</a><a class="btn line" href="#khoa-hoc">Lịch khoá học</a></div>
+      <div class="marks"><span>Kèm file Excel và dữ liệu mẫu</span><span>Cập nhật miễn phí</span><span>Xuất hoá đơn VAT</span></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="tai-lieu">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Tài liệu đang bán</p>
+        <h2>Bộ sưu tập tài liệu</h2>
+        <p>Bản PDF đọc ngay sau khi thanh toán. Khi tài liệu có phiên bản mới, bạn nhận bản cập nhật miễn phí.</p>
+        <p class="status" id="docStatus" aria-live="polite"></p>
+      </div>
+      <!-- Điện thoại: thanh tìm + chọn quầy dính trên đầu danh sách (máy tính dùng ô tìm ở thanh trên cùng) -->
+      <div class="docbar" id="docBar">
+        <label class="dsearch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q2" type="search" placeholder="Tìm tài liệu…" autocomplete="off" aria-label="Tìm tài liệu" enterkeyhint="search">
+        </label>
+        <select id="docCat" aria-label="Chọn quầy tài liệu"></select>
+      </div>
+      <div class="grid" id="docGrid"></div>
+    </div>
+  </section>
+
+  <section class="band" id="khoa-hoc">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Khoá học</p>
+        <h2>Lịch khai giảng</h2>
+        <p>Lớp nhỏ, thực hành trên thiết bị đo và dữ liệu của chính học viên. Khoá đã kết thúc vẫn có tư liệu để tham khảo.</p>
+      </div>
+      <div class="courses" id="courseGrid"></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="tin-tuc">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Cập nhật kiến thức</p>
+        <h2>Tin tức &amp; ghi chép</h2>
+      </div>
+      <div class="news" id="newsList"></div>
+    </div>
+  </section>
+
+  <section class="band" id="dich-vu">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Dịch vụ kỹ thuật</p>
+        <h2>Một đầu mối cho cả trạm đo</h2>
+        <p>Người viết tài liệu cũng là người đứng máy đo cùng bạn, từ lúc khảo sát tới khi bàn giao cho người vận hành.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="r">I.</span><h3>Khảo sát trạm đo</h3><p>Xem cấu hình, hộp cách âm, fixture, giới hạn test và lịch sử lỗi. Chỉ ra chỗ làm kết quả dao động.</p></div>
+        <div class="step"><span class="r">II.</span><h3>Đánh giá hệ đo</h3><p>Hiệu chuẩn chuỗi đo, đo nhiễu nền, chạy Gage R&amp;R trên đường đáp tuyến để biết hệ đo tin cậy tới đâu.</p></div>
+        <div class="step"><span class="r">III.</span><h3>Cải tiến</h3><p>Chỉnh fixture, vị trí micro, đặt lại giới hạn theo golden sample. So sánh tỉ lệ lỗi giả trước và sau.</p></div>
+        <div class="step"><span class="r">IV.</span><h3>Bàn giao &amp; đào tạo</h3><p>Bàn giao file cấu hình, quy trình kiểm tra hằng ngày và hướng dẫn trực tiếp cho người vận hành.</p></div>
+      </div>
+      <div class="ctas" style="margin-top:36px"><a class="btn line" href="#dat-lich">Đặt lịch khảo sát</a></div>
+    </div>
+  </section>
+  <section class="band alt" id="dat-lich">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="orn"><i></i></div>
+        <p class="caps">Liên hệ</p>
+        <h2>Đặt lịch khảo sát / Liên hệ</h2>
+        <p>Cho chúng tôi biết trạm đo của bạn đang gặp vấn đề gì. Yêu cầu được gửi thẳng tới kỹ sư phụ trách, phản hồi trong giờ làm việc.</p>
+      </div>
+      <form class="contact" id="contactForm" autocomplete="on">
+        <div class="field">
+          <label for="cf-name">Họ tên <span class="req" aria-hidden="true">*</span></label>
+          <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="cf-company">Công ty</label>
+          <input id="cf-company" name="company" type="text" autocomplete="organization" maxlength="150">
+        </div>
+        <div class="field">
+          <label for="cf-phone">Số điện thoại</label>
+          <input id="cf-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" aria-describedby="cf-reach">
+        </div>
+        <div class="field">
+          <label for="cf-email">Email</label>
+          <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="cf-reach">
+        </div>
+        <p class="hint-line full" id="cf-reach">Nhập ít nhất số điện thoại hoặc email để chúng tôi liên hệ lại.</p>
+        <div class="field">
+          <label for="cf-service">Dịch vụ cần hỗ trợ <span class="req" aria-hidden="true">*</span></label>
+          <select id="cf-service" name="service" required>
+            <option value="Khảo sát trạm đo">Khảo sát trạm đo</option>
+            <option value="Đánh giá hệ đo / Gage R&amp;R">Đánh giá hệ đo / Gage R&amp;R</option>
+            <option value="Cải tiến fixture &amp; giới hạn test">Cải tiến fixture &amp; giới hạn test</option>
+            <option value="Đào tạo">Đào tạo</option>
+            <option value="Mua tài liệu / khoá học">Mua tài liệu / khoá học</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cf-date">Ngày mong muốn <span class="opt">(tuỳ chọn)</span></label>
+          <input id="cf-date" name="preferredDate" type="date" aria-describedby="cf-courses">
+        </div>
+        <p class="hint-line full" id="cf-courses" hidden></p>
+        <div class="field full">
+          <label for="cf-message">Nội dung <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="cf-message" name="message" rows="6" maxlength="2000" required placeholder="Ví dụ: chuyền loa 40 mm, tỉ lệ lỗi Rub &amp; Buzz giả khoảng 3%, muốn khảo sát hộp cách âm và giới hạn test."></textarea>
+          <span class="counter num" id="cf-count" aria-hidden="true">0 / 2000</span>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="cf-website">Website</label>
+          <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="full captcha" id="cf-turnstile"></div>
+        <div class="full actions">
+          <button class="btn" type="submit" id="cf-submit">Gửi yêu cầu</button>
+          <p class="form-status" id="cf-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note full" id="cf-off" data-i18n-html hidden>Form chưa được cấu hình nên tạm thời chưa gửi được. Vui lòng liên hệ trực tiếp qua email <span class="ph">zzdothixanhzz@gmail.com</span> hoặc điện thoại / Zalo <span class="ph">0328 225 886</span>.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer id="lien-he">
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="#top"><span class="seal">Bili</span><span class="brand-name"><b>BILI</b><small>ACOUSTIC</small></span></a>
+      <p>Tài liệu, khoá học và dịch vụ kỹ thuật đo kiểm âm thanh cho nhà máy điện tử.</p>
+    </div>
+    <div>
+      <h4>Liên kết</h4>
+      <ul><li><a href="#tai-lieu">Tài liệu</a></li><li><a href="#khoa-hoc">Khoá học</a></li><li><a href="#tin-tuc">Tin tức</a></li><li><a href="#dich-vu">Dịch vụ</a></li></ul>
+    </div>
+    <div>
+      <h4>Liên hệ</h4>
+      <ul><li><span class="ph">zzdothixanhzz@gmail.com</span></li><li><span class="ph">0328 225 886</span></li><li>Bắc Ninh, Việt Nam</li></ul>
+    </div>
+    <div>
+      <h4>Chính sách</h4>
+      <ul><li>Cập nhật tài liệu miễn phí</li><li>Hoàn tiền trong 7 ngày nếu file lỗi</li><li>Xuất hoá đơn VAT</li></ul>
+    </div>
+    <div>
+      <h4>Cách mua</h4>
+      <ol><li>Chọn tài liệu cần mua</li><li>Bấm "Thêm vào giỏ"</li><li>Mở giỏ, bấm "Thanh toán"</li><li>Chuyển khoản theo mã QR</li></ol>
+    </div>
+  </div>
+  <div class="legal"><div class="wrap"><span>© 2026 Bili Acoustic · Hotline 0328 225 886</span><a href="#top" style="color:inherit">Lên đầu trang ↑</a></div></div>
+</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Giỏ hàng">
+  <header><h2>Giỏ hàng</h2><button class="icon-btn" id="closeCart" aria-label="Đóng giỏ hàng">✕</button></header>
+  <div class="cart-list" id="cartList"></div>
+  <div class="total"><span class="caps" style="color:var(--stone)">Tạm tính</span><span class="price num" id="cartTotal">0₫</span></div>
+  <button class="btn" id="checkout">Thanh toán</button>
+  <p class="note" id="checkoutNote" role="alert" hidden></p>
+  <p class="note cart-how">Bấm Thanh toán để nhận mã đơn và mã QR chuyển khoản. Bạn cần đăng nhập để sản phẩm được ghi vào tài khoản.</p>
+</aside>
+
+<div class="auth pay" id="payBox" hidden>
+  <div class="auth-scrim" data-pay-close></div>
+  <section class="auth-panel pay-panel" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <header class="auth-head">
+      <div><span class="caps">Thanh toán chuyển khoản</span><h2 id="payTitle">Đơn <span class="num" id="payCode"></span></h2></div>
+      <button class="icon-btn" type="button" data-pay-close aria-label="Đóng">✕</button>
+    </header>
+    <div class="pay-body">
+      <div class="pay-qr" id="payQr"></div>
+      <p class="pay-hint">Mở app ngân hàng, chọn Quét mã QR. Số tiền và nội dung đã điền sẵn.</p>
+      <dl class="facts pay-facts">
+        <dt>Số tiền</dt><dd><span class="num" id="payAmount"></span> <button type="button" class="linkish" data-copy="amount">Chép</button></dd>
+        <dt>Nội dung</dt><dd><b class="num" id="payContent"></b> <button type="button" class="linkish" data-copy="payContent">Chép</button></dd>
+        <dt>Ngân hàng</dt><dd id="payBank"></dd>
+        <dt>Số tài khoản</dt><dd><span class="num" id="payAccount"></span> <button type="button" class="linkish" data-copy="payAccount">Chép</button></dd>
+        <dt>Chủ tài khoản</dt><dd id="payName"></dd>
+      </dl>
+      <ul class="pay-items" id="payItems"></ul>
+      <p class="pay-note" data-i18n-html>Chuyển đúng số tiền và giữ nguyên nội dung là mã đơn. Khi Bili Acoustic xác nhận đã nhận tiền, sản phẩm sẽ hiện trong <b>Tài khoản của tôi</b>, mục Sản phẩm của bạn. Đơn này cũng nằm ở đó nếu bạn cần mở lại mã QR.</p>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn pay-done" type="button">Tôi đã chuyển khoản</button>
+      <button class="linkish pay-cancel" type="button" id="payCancel">Huỷ đơn này</button>
+    </div>
+  </section>
+</div>
+
+<button class="fab" id="fab" aria-label="Cần tư vấn trực tiếp?" aria-expanded="false" aria-controls="chatbox">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>
+  <span class="fab-dot num" id="fabDot" hidden></span>
+</button>
+<div class="chatbox" id="chatbox" hidden role="dialog" aria-labelledby="cbTitle">
+  <div class="cb-head">
+    <div class="cb-id">
+      <h3 id="cbTitle">Cần tư vấn trực tiếp?</h3>
+      <p class="cb-status" id="cbStatus"><i class="cb-led" aria-hidden="true"></i><span id="cbStatusText">Trả lời trong giờ làm việc</span></p>
+    </div>
+    <button class="cb-close" id="cbClose" type="button" aria-label="Đóng khung trò chuyện">✕</button>
+  </div>
+  <div class="cb-log" id="cbLog" role="log" aria-live="polite" hidden></div>
+  <form class="cb-start" id="cbStart" novalidate>
+    <input id="cb-name" name="name" type="text" maxlength="80" autocomplete="name" placeholder="Tên của bạn" aria-label="Tên của bạn" required>
+    <input id="cb-contact" name="contact" type="text" maxlength="120" autocomplete="tel" placeholder="Số điện thoại hoặc email (tuỳ chọn)" aria-label="Số điện thoại hoặc email, tuỳ chọn">
+    <div class="hp" aria-hidden="true"><input id="cb-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <textarea id="cb-first" name="message" rows="3" maxlength="1000" placeholder="Bạn cần tư vấn gì?" aria-label="Tin nhắn" required></textarea>
+    <button class="btn sm" type="submit">Bắt đầu trò chuyện</button>
+  </form>
+  <form class="cb-send" id="cbSend" novalidate hidden>
+    <button class="cb-attach" id="cbAttach" type="button" aria-label="Gửi ảnh hoặc tệp" title="Gửi ảnh hoặc tệp (tối đa 90 MB, lưu 24 giờ)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+    </button>
+    <input id="cbFile" type="file" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,video/mp4,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.zip,.rar,.7z,.wav,.mp3,.m4a,.flac,.mp4,.mov">
+    <textarea id="cb-msg" name="message" rows="1" maxlength="1000" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn"></textarea>
+    <button class="btn sm" type="submit" aria-label="Gửi tin nhắn">Gửi</button>
+  </form>
+  <p class="cb-up" id="cbUp" role="status" hidden></p>
+  <p class="cb-err" id="cbErr" role="alert"></p>
+  <div class="cb-alt">
+    <div class="cb-alt-btns" role="group" aria-label="Liên hệ khác">
+      <button class="cb-alt-btn" id="cbZaloBtn" type="button" aria-expanded="false" aria-controls="cbZalo">Zalo</button>
+      <button class="cb-alt-btn" id="cbMailBtn" type="button" aria-expanded="false" aria-controls="cbMail">Gmail</button>
+    </div>
+    <div class="cb-pop cb-zalo" id="cbZalo" hidden>
+      <img src="/zalo-qr.png" width="400" height="500" alt="Mã QR Zalo của Bili Acoustic, số 0328 225 886" loading="lazy" decoding="async">
+      <p>Mở Zalo, chọn quét mã QR rồi quét mã này để kết bạn.</p>
+      <a class="btn sm line" href="https://zalo.me/0328225886" target="_blank" rel="noopener">Mở Zalo</a>
+    </div>
+    <div class="cb-pop cb-mail" id="cbMail" hidden>
+      <span class="ph">zzdothixanhzz@gmail.com</span>
+      <div class="cb-pop-acts">
+        <a class="btn sm" id="cbMailGo" href="mailto:zzdothixanhzz@gmail.com" target="_blank" rel="noopener">Soạn thư</a>
+        <button class="btn sm line" id="cbMailCopy" type="button">Chép địa chỉ</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+  <div class="rd-bar">
+    <div class="rd-t"><span class="caps">Đang đọc</span><h2 id="rdTitle"></h2></div>
+    <span class="rd-count num" id="rdCount"></span>
+    <button class="btn sm line rd-pdf" id="rdBuy" type="button">Thêm vào giỏ</button>
+    <button class="icon-btn" id="rdClose" aria-label="Đóng tài liệu">✕</button>
+  </div>
+  <div class="rd-pages" id="rdPages"></div>
+</div>
+
+<div class="reader full" id="fullReader" hidden role="dialog" aria-modal="true" aria-labelledby="frTitle">
+  <div class="rd-bar">
+    <div class="rd-t"><span class="caps">Đang đọc</span><h2 id="frTitle"></h2></div>
+    <select class="fr-pick" id="frPick" aria-label="Chọn file để đọc" hidden></select>
+    <span class="rd-count num" id="frCount"></span>
+    <div class="fr-zoom" role="group" aria-label="Cỡ trang">
+      <button class="icon-btn" id="frOut" type="button" aria-label="Thu nhỏ">−</button>
+      <button class="icon-btn" id="frIn" type="button" aria-label="Phóng to">+</button>
+    </div>
+    <button class="icon-btn" id="frClose" type="button" aria-label="Đóng tài liệu">✕</button>
+  </div>
+  <div class="rd-pages" id="frPages" tabindex="0" role="region" aria-label="Nội dung tài liệu"></div>
+</div>
+
+<div class="auth" id="auth" hidden>
+  <div class="auth-scrim" data-auth-close></div>
+  <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <header class="auth-head">
+      <div><span class="caps">Tài khoản khách</span><h2 id="authTitle">Đăng nhập</h2></div>
+      <button class="icon-btn" type="button" data-auth-close aria-label="Đóng">✕</button>
+    </header>
+
+    <div class="auth-tabs" id="authTabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+      <button type="button" role="tab" id="tab-login" aria-controls="loginForm" aria-selected="true" data-auth-view="login">Đăng nhập</button>
+      <button type="button" role="tab" id="tab-signup" aria-controls="signupForm" aria-selected="false" data-auth-view="signup" tabindex="-1">Tạo tài khoản</button>
+    </div>
+    <p class="auth-why" id="authWhy" hidden></p>
+
+    <form class="contact auth-form" id="loginForm" role="tabpanel" aria-labelledby="tab-login" novalidate>
+      <div class="field">
+        <label for="li-email">Email</label>
+        <input id="li-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="li-pass">Mật khẩu</label>
+        <div class="pw"><input id="li-pass" name="password" type="password" maxlength="128" autocomplete="current-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="li-pass">Hiện</button></div>
+      </div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Đăng nhập</button>
+      <p class="auth-alt">Chưa có tài khoản? <button type="button" class="linkish" data-auth-view="signup">Tạo tài khoản</button></p>
+      <p class="auth-alt">Quên mật khẩu? Gọi hoặc nhắn Zalo 0328 225 886, bên mình sẽ gửi bạn link đặt lại mật khẩu. Sản phẩm bạn đã mua vẫn giữ nguyên.</p>
+    </form>
+
+    <form class="contact auth-form" id="signupForm" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
+      <div class="field">
+        <label for="su-name">Họ tên</label>
+        <input id="su-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label for="su-email">Email</label>
+        <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="su-pass">Mật khẩu <span class="opt">(ít nhất 8 ký tự)</span></label>
+        <div class="pw"><input id="su-pass" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="su-pass">Hiện</button></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="su-website">Website</label><input id="su-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="captcha" id="su-captcha"></div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Tạo tài khoản</button>
+      <p class="auth-alt">Đã có tài khoản? <button type="button" class="linkish" data-auth-view="login">Đăng nhập</button></p>
+    </form>
+
+    <form class="contact auth-form" id="resetForm" novalidate hidden>
+      <p class="auth-alt auth-lead">Đặt mật khẩu mới cho tài khoản của bạn. Sản phẩm bạn đã mua vẫn giữ nguyên.</p>
+      <div class="field">
+        <label for="rs-pass">Mật khẩu mới <span class="opt">(ít nhất 8 ký tự)</span></label>
+        <div class="pw"><input id="rs-pass" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="rs-pass">Hiện</button></div>
+      </div>
+      <div class="field">
+        <label for="rs-pass2">Nhập lại mật khẩu mới</label>
+        <div class="pw"><input id="rs-pass2" name="password2" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle" aria-pressed="false" aria-controls="rs-pass2">Hiện</button></div>
+      </div>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit">Lưu mật khẩu mới</button>
+    </form>
+
+    <div class="auth-account" id="accountView" hidden>
+      <dl class="facts">
+        <dt>Họ tên</dt><dd id="acName"></dd>
+        <dt>Email</dt><dd id="acEmail"></dd>
+        <dt>Tham gia</dt><dd class="num" id="acSince"></dd>
+      </dl>
+      <section class="owned" id="acOrdersBox" aria-labelledby="acOrdersTitle" hidden>
+        <h3 class="caps" id="acOrdersTitle">Đơn chờ thanh toán</h3>
+        <ul class="owned-list" id="acOrders"></ul>
+      </section>
+      <section class="owned shelf-sec" aria-labelledby="acOwnedTitle">
+        <div class="shelf-head"><h3 class="caps" id="acOwnedTitle">Sản phẩm của bạn</h3><span class="shelf-count num" id="acOwnedCount"></span></div>
+        <ul class="shelf" id="acOwned" aria-label="Kệ sách: tài liệu và khoá học bạn đang sở hữu"></ul>
+      </section>
+      <p class="form-status" role="alert" aria-live="assertive"></p>
+      <button class="btn line" type="button" id="logoutBtn">Đăng xuất</button>
+    </div>
+  </section>
+</div>
+
+<div class="reader article" id="article" hidden role="dialog" aria-modal="true" aria-labelledby="arTitle">
+  <div class="rd-bar">
+    <div class="rd-t"><span class="caps">Tin tức &amp; ghi chép</span><h2 id="arTitleBar"></h2></div>
+    <button class="icon-btn" id="arClose" aria-label="Đóng bài viết">✕</button>
+  </div>
+  <div class="ar-scroll" id="arScroll">
+    <article class="ar-body">
+      <time class="num" id="arDate"></time>
+      <h1 id="arTitle"></h1>
+      <div class="ar-content" id="arContent"></div>
+      <div class="ar-foot">
+        <p>Cần áp dụng cho trạm đo của bạn? Xem các tài liệu chuyên sâu hoặc đặt lịch khảo sát.</p>
+        <div class="ar-actions"><a class="btn sm line" href="#tai-lieu" data-ar-go>Xem tài liệu</a><a class="btn sm" href="#dat-lich" data-ar-go>Đặt lịch khảo sát</a></div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<script>
+// Trang thử tạm với dữ liệu giả, không gọi API thật.
+const SIZE=[66154,28810], real=window.fetch, J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{"Content-Type":"application/json"}});
+const D=["d1","d2","d5","d9","d12"].map((id,i)=>({itemId:id,kind:"document",title:["Nhập môn đo kiểm âm thanh trên chuyền","Đặt giới hạn test từ golden sample","Hộp cách âm và fixture cho kết quả lặp lại","Tự động hoá báo cáo AUT bằng Excel và Python","Sổ tay vận hành trạm đo hằng ngày"][i],grantedAt:Date.now()-i*9e8,file:{name:id+".zip",size:3e6},pdfs:i===0?[{name:"Tài liệu giả",size:1}]:i===1?[{name:"Tài liệu giả",size:1},{name:"Phụ lục giả",size:1}]:i===2?[]:[{name:"x",size:1}]}));
+D.push({itemId:"c4",kind:"course",title:"Python cho dữ liệu AUT",grantedAt:Date.now(),file:{name:"c4.zip",size:9e6},pdfs:[{name:"slide",size:1}]});
+window.fetch=async(u,o)=>{ const p=new URL(u,location).pathname, q=new URL(u,location).searchParams;
+ if(p==="/api/auth/me") return J({user:{name:"Khách Thử",email:"khach@vi-du.com",createdAt:Date.now()},enabled:true});
+ if(p==="/api/auth/purchases") return J({ok:true,items:D});
+ if(p==="/api/auth/orders") return J({ok:true,orders:[]});
+ if(p==="/api/auth/read"){ if(q.get("item")==="d9") return J({ok:false,error:"Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic."},403);
+  const n=+q.get("file"), r=await real("/thu-"+(n+1)+".bin"), b=await r.arrayBuffer(); await new Promise(f=>setTimeout(f,300));
+  return new Response(b,{headers:{"X-Pdf-Method":"8","X-Pdf-Packed":b.byteLength,"X-Pdf-Size":SIZE[n]}}); }
+ if(p.startsWith("/api/")) return J({ok:false},404);
+ return real(u,o); };
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
