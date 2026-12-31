@@ -391,7 +391,7 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 
 /* Khung đọc trọn tài liệu của khách đã mua (#fullReader, src/reader.js): nằm trên hộp tài khoản. */
 .reader.full{z-index:60; background:var(--ink)}
-.reader.full .rd-pages{outline-offset:-2px; overflow:auto; align-items:flex-start}
+.reader.full .rd-pages{position:relative; outline-offset:-2px; overflow:auto; align-items:flex-start}
 .reader.full .rd-pages > *{margin-inline:auto; flex:none}
 .reader.full .rd-end{width:min(880px, 100%)}
 .fr-page{width:var(--w, 100%); background:#fff; box-shadow:0 18px 40px -20px #000}
