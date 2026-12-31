@@ -43,9 +43,26 @@ File .zip của từng tài liệu nằm trong kho riêng R2 `bili-acoustic-file
 - Khách đang có sản phẩm thấy nút **Tải .zip** dưới cuốn sách trên kệ trong **Tài khoản của tôi** → **Sản phẩm của bạn**.
 - Mỗi lần bấm tải, máy chủ kiểm khách đã đăng nhập và đang có sản phẩm đó. Người chưa mua, chưa đăng
   nhập, hay khách đã bị thu hồi mở link tải đều bị từ chối. Không có link cố định nào để chia sẻ.
+- Khách đang có sản phẩm cũng đọc trọn được ngay trên web, xem mục dưới.
 - Chủ trang tải file lên ở cuối trang `/quan-ly/`, mục **Bộ tài liệu tải về**: bấm **Tải lên** (hoặc
   **Thay file**) ở dòng sản phẩm, chọn file .zip. Tối đa 95 MB mỗi file. Tải file mới thì thay file cũ.
 - Sản phẩm chưa có file thì khách không thấy nút tải.
+
+### Đọc trọn tài liệu trên web (nút **Đọc**)
+Trên kệ **Sản phẩm của bạn**, tài liệu có file PDF trong bộ .zip hiện thêm nút **Đọc**. Khách bấm vào là
+đọc đủ mọi trang ngay trên trang, phóng to thu nhỏ được, không phải tải về. Người chưa mua vẫn chỉ xem
+3 trang đọc thử.
+
+- Trang lấy thẳng file PDF nằm trong bộ .zip bạn đã tải lên. **Không phải tải thêm file nào**; thay file
+  .zip thì khách đọc bản mới ngay lần mở sau.
+- Bộ .zip có nhiều PDF: file nằm ngoài cùng và lớn nhất mở trước, khách chọn file khác ở đầu khung đọc.
+- Không thấy nút Đọc ở một tài liệu nghĩa là bộ .zip đó không có PDF, PDF bị đặt mật khẩu nén, hoặc PDF
+  nằm trong một file .zip khác. Nén lại cho PDF nằm thẳng trong bộ .zip rồi bấm **Thay file**.
+- Khoá học không có nút Đọc, chỉ có nút tải.
+- Mỗi lần mở, máy chủ kiểm đăng nhập và quyền như khi tải. **Thu hồi** xong thì khách không mở được nữa;
+  ai đang mở sẵn vẫn đọc tiếp được tới khi đóng khung đọc.
+- Trang nào đã hiện trên màn hình thì khách vẫn chụp hoặc lưu lại được, và khách đã mua vốn tải được
+  bộ .zip. Nút Đọc là để tiện đọc, không phải để chống sao chép.
 
 ### Tạo kho R2 (làm một lần)
 1. Cloudflare → **Storage & databases** → **R2** → **Overview**. Nếu R2 chưa bật, làm theo bước đăng ký

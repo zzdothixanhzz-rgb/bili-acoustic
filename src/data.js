@@ -5,7 +5,7 @@
 // =========================================================================
 
 // Khách chưa mua chỉ xem trước bấy nhiêu trang đầu (ảnh trang trong public/docs/<thư mục>/).
-// Bản đầy đủ (PDF + file kèm) chỉ có trong bộ .zip ở kho riêng R2, khách đã mua tải từ tài khoản.
+// Bản đầy đủ (PDF + file kèm) chỉ có trong bộ .zip ở kho riêng R2, khách đã mua đọc trên web hoặc tải từ tài khoản.
 // KHÔNG đặt PDF đầy đủ hay ảnh trang sau trang xem trước vào public/: thư mục đó ai cũng mở được.
 export const PREVIEW_PAGES = 3;
 

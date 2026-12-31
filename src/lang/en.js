@@ -249,7 +249,7 @@ export default {
   "Trang {i}": "Page {i}",
   "Trang {i} / {n} · đọc thử": "Page {i} / {n} · preview",
   "Hết phần đọc thử": "End of preview",
-  "Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.": "You have seen the first {n} of {total} pages. After you buy it, the full set is under <b>Your products</b> in your account, ready to download.",
+  "Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn đọc trên web hoặc tải về.": "You have seen the first {n} of {total} pages. After you buy it, the full set is under <b>Your products</b> in your account, to read online or download.",
   "Thanh toán ngay": "Check out now",
   "Liên hệ mua": "Contact us to buy",
 
@@ -415,4 +415,21 @@ export default {
   "Chưa nhận loại tệp này. Nhận ảnh (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, âm thanh (WAV, MP3, M4A, FLAC) và video (MP4, MOV).": "This file type is not accepted. You can send pictures (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, audio (WAV, MP3, M4A, FLAC) and video (MP4, MOV).",
   "Ảnh bị lỗi hoặc không đúng định dạng. Bạn thử chọn lại ảnh.": "The picture is damaged or not in the right format. Please choose another one.",
   "Tệp này không còn trong kho.": "This file is no longer stored.",
+
+  /* ---------- đọc trọn tài liệu trên web (khách đã mua) ---------- */
+  "Đọc": "Read",
+  "Đọc tài liệu {title}": "Read {title}",
+  "Chọn file để đọc": "Choose a file to read",
+  "Cỡ trang": "Page size",
+  "Thu nhỏ": "Zoom out",
+  "Phóng to": "Zoom in",
+  "Nội dung tài liệu": "Document content",
+  "Trang {i} / {n}": "Page {i} / {n}",
+  "Đang mở tài liệu…": "Opening the document…",
+  "Thử lại": "Try again",
+  "Chưa mở được tài liệu trên trình duyệt này. Bạn thử lại, hoặc tải bộ .zip về máy để đọc.": "This document could not be opened in this browser. Try again, or download the .zip to read it on your device.",
+  "Bạn đã đọc hết tài liệu. File kèm theo (nếu có) nằm trong bộ .zip.": "You have reached the end. Any extra files are in the .zip.",
+  "Bạn cần đăng nhập lại để đọc tài liệu này.": "Please sign in again to read this document.",
+  "Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.": "This account does not have this document at the moment. If you have already paid, please contact Bili Acoustic.",
+  "Tài liệu này chưa đọc được trên web. Bạn hãy tải bộ .zip hoặc liên hệ Bili Acoustic.": "This document cannot be read online yet. Please download the .zip or contact Bili Acoustic.",
 };

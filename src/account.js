@@ -14,7 +14,7 @@ const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?ren
 const COVERS = new Map(DOCS.filter(d => d.read && d.read.cover).map(d => [d.id, "/" + d.read.cover.replace(/^\/+/, "")]));
 const BOOK_ICON = `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6.6C10.2 5.3 7.6 4.7 4 4.9v13c3.6-.2 6.2.4 8 1.7 1.8-1.3 4.4-1.9 8-1.7v-13c-3.6-.2-6.2.4-8 1.7z"/><path d="M12 6.6v13"/></svg>`;
 
-export function initAccount({ toast }){
+export function initAccount({ toast, reader }){
   const $ = id => document.getElementById(id);
   const box = $("auth"), title = $("authTitle"), tabs = $("authTabs");
   const loginForm = $("loginForm"), signupForm = $("signupForm"), accountView = $("accountView"), resetForm = $("resetForm");
@@ -262,6 +262,15 @@ export function initAccount({ toast }){
     const dt = document.createElement("span"); dt.textContent = t("Cấp ngày {date}", { date: fmtDate(it.grantedAt) });
     m.append(k, dt);
     label.append(name, m);
+    if(it.kind !== "course" && it.pdfs && it.pdfs.length){
+      // Đọc trọn tài liệu ngay trên web (src/reader.js); đọc xong thì trở lại kệ sách.
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "dl rd"; b.innerHTML = `${BOOK_ICON}<span></span>`;
+      b.lastChild.textContent = t("Đọc");
+      b.setAttribute("aria-label", t("Đọc tài liệu {title}", { title: t(it.title) }));
+      b.addEventListener("click", () => { box.inert = true; reader.open(it, () => { box.inert = false; b.focus(); }); });
+      label.append(b);
+    }
     if(it.file){
       // Worker kiểm đăng nhập và quyền ở mỗi lần tải (worker/auth.js → download).
       const a = document.createElement("a");

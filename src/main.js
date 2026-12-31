@@ -7,6 +7,7 @@
 import { CATS, HOT, DOCS, COURSES, NEWS, STATE_LABEL, PREVIEW_PAGES } from "./data.js";
 import { initContactForm } from "./contact.js";
 import { initAccount } from "./account.js";
+import { initReader } from "./reader.js";
 import { initChat } from "./chat.js";
 import { initCheckout } from "./checkout.js";
 import { t, setText, vnd, fmtDay, article, onLang, initLang, restoreLang } from "./i18n.js";
@@ -185,14 +186,14 @@ function rdCount(){ $("#rdCount").textContent = t("Trang {i} / {n} · đọc th�
 function rdEnd(){
   const d = rdDoc, total = d.read.pages, n = Math.min(PREVIEW_PAGES, total);
   return `<span class="caps">${t("Hết phần đọc thử")}</span>
-        <p>${t("Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.", {n, total})}</p>
+        <p>${t("Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn đọc trên web hoặc tải về.", {n, total})}</p>
         <div class="rd-end-btns"><button class="btn sm line rd-add" type="button" data-add="${d.id}">${t("Thêm vào giỏ")} · ${vnd(d.price)}</button><button class="btn sm" type="button" data-rd-pay="${d.id}">${t("Thanh toán ngay")}</button><button class="btn sm line" type="button" data-rd-contact>${t("Liên hệ mua")}</button></div>`;
 }
 function openReader(id){
   const d = DOCS.find(x=>x.id===id); if(!d || !d.read) return;
   rdLast = document.activeElement; rdDoc = d; rdPage = 1;
   $("#rdTitle").textContent = t(d.t); $("#rdBuy").dataset.add = d.id;
-  // Chỉ có ảnh của vài trang đầu trên trang công khai; bản đầy đủ nằm trong bộ .zip cho khách đã mua.
+  // Chỉ có ảnh của vài trang đầu trên trang công khai; bản đầy đủ chỉ khách đã mua đọc được (src/reader.js).
   const n = Math.min(PREVIEW_PAGES, d.read.pages);
   $("#rdPages").innerHTML = Array.from({length:n}, (_,i)=>`<img src="${d.read.dir}p-${String(i+1).padStart(2,"0")}.jpg" alt="${t("Trang {i}", {i:i+1})}" data-pg="${i+1}" loading="${i<2?"eager":"lazy"}" width="1000" height="1416">`).join("")
     + `<div class="rd-end">${rdEnd()}</div>`;
@@ -262,7 +263,7 @@ onLang(() => {
   topbarH();
 });
 initContactForm();
-const account = initAccount({ toast });
+const account = initAccount({ toast, reader: initReader() });
 const chat = initChat();
 const checkout = initCheckout({ toast, account });
 account.setPayOpener(checkout.open);

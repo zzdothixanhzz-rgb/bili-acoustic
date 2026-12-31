@@ -23,7 +23,7 @@ for (const m of html.matchAll(/>([^<]+)</g)) keys.add(norm(unesc(m[1])));
 for (const m of html.matchAll(/\b(?:placeholder|aria-label|title|alt)="([^"]+)"/g)) keys.add(unesc(m[1]));
 
 // src/*.js: mọi chuỗi có dấu tiếng Việt và mọi tham số của t("…").
-for (const f of ["main", "contact", "account", "checkout", "chat", "chatfiles"]) {
+for (const f of ["main", "contact", "account", "reader", "checkout", "chat", "chatfiles"]) {
   const js = read(`src/${f}.js`).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
   for (const m of js.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) if (VI.test(m[1]) && !m[1].includes("${")) keys.add(JSON.parse(`"${m[1]}"`));
   for (const m of js.matchAll(/\bt\("((?:[^"\\\n]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
