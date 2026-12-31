@@ -51,9 +51,9 @@ export async function initPlayer(){
   function load(i){
     cur = (i + list.length) % list.length;
     box.classList.remove("video");
+    media.src = `/api/tracks/${list[cur].id}`;
     seek.value = 0; paintTime();
     setText($("mpTitle"), ""); $("mpTitle").textContent = list[cur].title;
-    media.src = `/api/tracks/${list[cur].id}`;
     if("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: list[cur].title, artist: "Bili Acoustic" });
     play();
   }
