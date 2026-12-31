@@ -116,6 +116,18 @@
     <p class="adm-note">Mỗi sản phẩm có một file .zip, cất trong kho riêng R2 của bạn trên Cloudflare. Chỉ khách đang có sản phẩm đó mới thấy nút tải trong <b>Sản phẩm của bạn</b>; người khác mở link tải cũng bị từ chối. Tải file mới lên sẽ thay file cũ.</p>
     <div id="filesBody"><p class="adm-msg">Đang tải…</p></div>
   </section>
+
+  <!-- Nhạc và video phát khi khách bấm vào cặp loa trên ảnh showroom (src/player.js, worker/tracks.js) -->
+  <section class="adm-files" id="tracks" aria-labelledby="tracksTitle" hidden>
+    <h2 id="tracksTitle">Nhạc và video ở sảnh <span class="num adm-count" id="tracksCount"></span></h2>
+    <p class="adm-note">Khách bấm vào một trong hai cây loa trên ảnh sảnh là phát, theo thứ tự dưới đây. Nhận nhạc MP3, M4A, AAC, WAV, FLAC, OGG và video MP4, WEBM, tối đa 500 MB mỗi file. Ai vào trang cũng nghe được, nên chỉ dùng bài bạn có quyền phát công khai.</p>
+    <div class="adm-track-add">
+      <button class="btn sm" type="button" id="trackAdd">Thêm nhạc hoặc video</button>
+      <input type="file" id="trackFile" multiple hidden accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.aac,.wav,.flac,.ogg,.mp4,.webm">
+      <span class="st" id="trackState" role="status"></span>
+    </div>
+    <div id="tracksBody"><p class="adm-msg">Đang tải…</p></div>
+  </section>
 </main>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>

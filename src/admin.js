@@ -57,12 +57,12 @@ async function start(){
   }
   catalog = me.data.items; methods = me.data.methods;
   $("who").textContent = me.data.owner.email; $("who").hidden = false; $("logout").hidden = false;
-  $("app").hidden = false; $("files").hidden = false; $("orders").hidden = false; $("tro-chuyen").hidden = false;
-  loadOrders(); loadPeople(); loadFiles(); chatStart(); appPanel();
+  $("app").hidden = false; $("files").hidden = false; $("tracks").hidden = false; $("orders").hidden = false; $("tro-chuyen").hidden = false;
+  loadOrders(); loadPeople(); loadFiles(); loadTracks(); chatStart(); appPanel();
 }
 
 function showGate(note){
-  $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("orders").hidden = true; $("gate").hidden = false;
+  $("loading").hidden = true; $("app").hidden = true; $("files").hidden = true; $("tracks").hidden = true; $("orders").hidden = true; $("gate").hidden = false;
   chatStop();
   $("gateNote").textContent = note || "Trang này chỉ dành cho chủ trang Bili Acoustic.";
   $("g-email").focus();
@@ -89,7 +89,7 @@ document.addEventListener("click", e => {
 });
 $("logout").addEventListener("click", async () => {
   await api("/api/auth/logout", {}).catch(() => {});
-  $("who").hidden = true; $("logout").hidden = true; $("files").hidden = true; $("orders").hidden = true; current = null;
+  $("who").hidden = true; $("logout").hidden = true; $("files").hidden = true; $("tracks").hidden = true; $("orders").hidden = true; current = null;
   showGate("Bạn đã đăng xuất.");
 });
 
@@ -326,6 +326,106 @@ function upload(it, file, btn, st){
   xhr.onerror = () => { btn.disabled = false; say("Không kết nối được. Vui lòng thử lại.", "err"); };
   xhr.send(file);
 }
+
+/* ---------- nhạc và video ở sảnh ---------- */
+let trackMax = 500 * 1024 * 1024, trackBusy = false;
+async function loadTracks(){
+  const box = $("tracksBody");
+  let res;
+  try{ res = await api("/api/admin/tracks"); }catch{ return; }
+  const { ok, data } = res;
+  if(!ok){ box.replaceChildren(h("p.adm-msg", { text: data.error || "Chưa tải được danh sách bài." })); return; }
+  $("trackAdd").disabled = !data.enabled || trackBusy;
+  trackMax = data.maxBytes || trackMax;
+  const list = data.tracks;
+  $("tracksCount").textContent = list.length ? `· ${list.length} bài, ${mb(list.reduce((s, x) => s + x.size, 0))}` : "";
+  if(!list.length){ box.replaceChildren(h("p.adm-msg", { text: "Chưa có bài nào. Khi chưa có bài, khách bấm vào loa sẽ không có gì xảy ra." })); return; }
+  const act = (path, body, done) => async () => {
+    let r;
+    try{ r = await api(path, body); }catch(e){ if(e.message !== "reauth") toast("Không kết nối được. Vui lòng thử lại."); return; }
+    if(!r.ok) toast(r.data.error || "Chưa làm được. Vui lòng thử lại."); else if(done) toast(done);
+    loadTracks();
+  };
+  box.replaceChildren(h("div.adm-table", null, h("table", null,
+    h("thead", null, h("tr", null, ["Thứ tự", "Bài", ""].map(x => h("th", { text: x })))),
+    h("tbody", null, list.map((x, i) => h("tr", null,
+      h("td", null, h("div.adm-order", null, h("span.num", { text: String(i + 1) }),
+        h("button", { type: "button", "aria-label": `Đưa "${x.title}" lên`, disabled: i === 0, onclick: act("/api/admin/track-move", { id: x.id, dir: -1 }) }, "▲"),
+        h("button", { type: "button", "aria-label": `Đưa "${x.title}" xuống`, disabled: i === list.length - 1, onclick: act("/api/admin/track-move", { id: x.id, dir: 1 }) }, "▼"))),
+      h("td.f", null, h("b", { text: x.title }), `${x.kind === "video" ? "Video" : "Nhạc"} · ${x.name} · ${mb(x.size)}`),
+      h("td", null, h("div.adm-acts", null,
+        h("a.linkish", { href: `/api/tracks/${x.id}`, target: "_blank", rel: "noopener" }, x.kind === "video" ? "Xem thử" : "Nghe thử"),
+        h("button.linkish", { type: "button", onclick: () => {
+          const title = prompt("Tên bài hiện cho khách:", x.title);
+          if(title !== null && title.trim() !== x.title) act("/api/admin/track-rename", { id: x.id, title }, "Đã đổi tên.")();
+        } }, "Đổi tên"),
+        h("button.linkish", { type: "button", onclick: () => {
+          if(confirm(`Xoá "${x.title}"? File cũng bị xoá khỏi kho, muốn dùng lại phải tải lên lần nữa.`)) act("/api/admin/track-delete", { id: x.id }, "Đã xoá.")();
+        } }, "Xoá")))))))));
+}
+
+// Thử mở file ngay trên máy trước khi tải lên: trình duyệt này không phát được thì khách cũng dễ gặp lỗi.
+function playable(file){
+  return new Promise(done => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file);
+    const end = ok => { clearTimeout(timer); v.removeAttribute("src"); URL.revokeObjectURL(url); done(ok); };
+    const timer = setTimeout(() => end(true), 8000);
+    v.preload = "metadata"; v.onloadedmetadata = () => end(true); v.onerror = () => end(false);
+    v.src = url;
+  });
+}
+
+function sendPart(url, blob, onprogress){
+  return new Promise((done, stop) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url); xhr.responseType = "json";
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.upload.onprogress = e => onprogress(e.loaded);
+    xhr.onload = () => xhr.status === 200 && xhr.response && xhr.response.ok ? done(xhr.response.part) : stop(new Error((xhr.response && xhr.response.error) || "Chưa tải lên được."));
+    xhr.onerror = () => stop(new Error("Không kết nối được."));
+    xhr.send(blob);
+  });
+}
+
+async function uploadTrack(file, say){
+  const must = async (path, body) => { const r = await api(path, body); if(!r.ok) throw new Error(r.data.error || "Chưa tải lên được."); return r.data; };
+  if(file.size > trackMax) throw new Error(`File ${mb(file.size)}, quá giới hạn ${mb(trackMax)}.`);
+  say("đang kiểm tra…");
+  if(!await playable(file)) throw new Error("Trình duyệt không phát được file này. Với video, hãy đổi sang MP4 (H.264) rồi tải lại.");
+  const { key, upload, partSize } = await must("/api/admin/track-start", { name: file.name, size: file.size });
+  try{
+    const parts = [];
+    for(let from = 0, n = 1; from < file.size; from += partSize, n++){
+      const blob = file.slice(from, from + partSize), url = `/api/admin/track-part?${new URLSearchParams({ key, upload, n })}`;
+      // Mạng điện thoại hay chập chờn: mỗi phần được thử tối đa 3 lần, không phải tải lại từ đầu.
+      for(let tries = 1; ; tries++){
+        try{ parts.push(await sendPart(url, blob, sent => say(`đang tải lên… ${Math.min(99, Math.round((from + sent) / file.size * 100))}%`))); break; }
+        catch(e){ if(tries >= 3) throw e; await new Promise(r => setTimeout(r, 1500 * tries)); }
+      }
+    }
+    say("đang lưu…");
+    const title = [...file.name.replace(/\.[^.]+$/, "").replace(/_+/g, " ").trim()].slice(0, 120).join("") || "Không tên";
+    await must("/api/admin/track-finish", { key, upload, parts, name: file.name, title });
+  }catch(e){ api("/api/admin/track-cancel", { key, upload }).catch(() => {}); throw e; }
+}
+
+$("trackAdd").addEventListener("click", () => $("trackFile").click());
+$("trackFile").addEventListener("change", async () => {
+  const files = [...$("trackFile").files]; $("trackFile").value = "";
+  if(!files.length || trackBusy) return;
+  const st = $("trackState"), failed = [];
+  trackBusy = true; $("trackAdd").disabled = true; st.className = "st";
+  for(const [i, f] of files.entries()){
+    const head = files.length > 1 ? `${i + 1}/${files.length} · ` : "";
+    try{ await uploadTrack(f, x => { st.textContent = `${head}${f.name}: ${x}`; }); }
+    catch(e){ if(e.message === "reauth"){ trackBusy = false; return; } failed.push(`${f.name}: ${e.message}`); }
+    await loadTracks();
+  }
+  trackBusy = false; $("trackAdd").disabled = false;
+  st.textContent = failed.join("\n"); st.className = failed.length ? "st err" : "st";
+  if(failed.length < files.length) toast(`Đã thêm ${files.length - failed.length} bài.`);
+});
+window.addEventListener("beforeunload", e => { if(trackBusy) e.preventDefault(); });
 
 /* ---------- trò chuyện trực tiếp với khách ---------- */
 // Hỏi danh sách mỗi 8 giây, cuộc đang mở mỗi 4 giây, chỉ khi thẻ trình duyệt đang hiện.

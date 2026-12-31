@@ -597,3 +597,46 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .pay-body .form-status.err{color:#e08f80}
 .pay-cancel{justify-self:center; color:var(--stone)}
 .owned-list button.dl{background:none; border:0; padding:0; cursor:pointer}
+
+/* ---------- cửa sổ phát nhạc / video, mở khi bấm vào cặp loa ở ảnh showroom (src/player.js) ---------- */
+.spk{fill:transparent; cursor:pointer; outline:none; -webkit-tap-highlight-color:transparent}
+.spk:focus-visible{stroke:var(--champagne); stroke-width:2; vector-effect:non-scaling-stroke}
+.mp{position:fixed; z-index:44; left:20px; top:20px; width:360px; background:var(--panel-2); border:1px solid var(--rule-gold); box-shadow:0 24px 60px -18px #000; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab}
+.mp.drag{cursor:grabbing}
+/* Đang đọc tài liệu / bài viết toàn màn hình: vẫn thấy cửa sổ để dừng nhạc. */
+body:has(.reader:not([hidden])) .mp{z-index:61}
+.mp-stage{position:relative; aspect-ratio:16/9; overflow:hidden; background:radial-gradient(circle at 50% 45%, #2a2118, #0b0a09 72%)}
+.mp-stage video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; opacity:0}
+.mp.video .mp-stage video{opacity:1}
+.mp-cone{position:absolute; inset:0; margin:auto; height:72%; fill:none; stroke:var(--gold); stroke-width:1; opacity:.9}
+.mp-cone .cap{fill:rgba(201,163,90,.22)}
+.mp-cone g{transform-origin:60px 60px}
+.mp.on:not(.wait) .mp-cone g{animation:mp-beat 1.1s ease-in-out infinite}
+@keyframes mp-beat{ 0%,100%{transform:scale(1)} 18%{transform:scale(1.045)} 42%{transform:scale(.985)} 60%{transform:scale(1.025)} }
+.mp-x{position:absolute; top:10px; right:10px; width:32px; height:32px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:rgba(11,10,9,.62); color:var(--ivory); font-size:14px; line-height:1}
+.mp-x:hover{background:rgba(11,10,9,.9)}
+.mp-seek{-webkit-appearance:none; appearance:none; display:block; width:100%; height:14px; margin:-5px 0 -4px; position:relative; background:none; cursor:pointer}
+.mp-seek::-webkit-slider-runnable-track{height:3px; background:linear-gradient(90deg, var(--gold) var(--p,0%), var(--rule) var(--p,0%))}
+.mp-seek::-moz-range-track{height:3px; background:linear-gradient(90deg, var(--gold) var(--p,0%), var(--rule) var(--p,0%))}
+.mp-seek::-webkit-slider-thumb{-webkit-appearance:none; width:11px; height:11px; margin-top:-4px; border-radius:50%; background:var(--champagne)}
+.mp-seek::-moz-range-thumb{width:11px; height:11px; border:0; border-radius:50%; background:var(--champagne)}
+.mp-row{display:flex; align-items:center; gap:2px; height:52px; padding:0 8px 0 14px}
+.mp-now{flex:1; min-width:0; margin-right:6px}
+.mp-title{overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13.5px; line-height:1.4; font-weight:400; color:var(--ivory)}
+.mp-time{display:block; font-size:11.5px; line-height:1.3; color:var(--stone); white-space:nowrap}
+.mp-time:empty{display:none}
+.mp-btn{flex:none; width:36px; height:36px; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:none; color:var(--champagne)}
+.mp-btn:hover{background:rgba(201,163,90,.14)}
+.mp-btn svg{width:20px; height:20px; fill:currentColor}
+.mp-play{position:relative}
+.mp-play svg{width:25px; height:25px}
+.mp .i-stop,.mp.on .i-play{display:none}
+.mp.on .i-stop{display:block}
+.mp.on.wait .mp-play::after{content:""; position:absolute; inset:0; border-radius:50%; border:2px solid var(--rule-gold); border-top-color:var(--champagne); animation:mp-spin .9s linear infinite}
+@keyframes mp-spin{ to{transform:rotate(1turn)} }
+.mp [data-corner]{position:absolute; width:22px; height:22px}
+.mp [data-corner="nw"]{left:-8px; top:-8px; cursor:nwse-resize}
+.mp [data-corner="ne"]{right:-8px; top:-8px; cursor:nesw-resize}
+.mp [data-corner="sw"]{left:-8px; bottom:-8px; cursor:nesw-resize}
+.mp [data-corner="se"]{right:-8px; bottom:-8px; cursor:nwse-resize}
+@media (pointer: coarse){ .mp [data-corner]{width:34px; height:34px} .mp [data-corner^="n"]{top:-14px} .mp [data-corner^="s"]{bottom:-14px} .mp [data-corner$="w"]{left:-14px} .mp [data-corner$="e"]{right:-14px} }

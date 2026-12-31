@@ -10,6 +10,7 @@ import { initAccount } from "./account.js";
 import { initReader } from "./reader.js";
 import { initChat } from "./chat.js";
 import { initCheckout } from "./checkout.js";
+import { initPlayer } from "./player.js";
 import { t, setText, vnd, fmtDay, article, onLang, initLang, restoreLang } from "./i18n.js";
 
 const $ = s => document.querySelector(s);
@@ -267,5 +268,6 @@ const account = initAccount({ toast, reader: initReader() });
 const chat = initChat();
 const checkout = initCheckout({ toast, account });
 account.setPayOpener(checkout.open);
+initPlayer();
 routeArticle();
 restoreLang();
