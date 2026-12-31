@@ -4,6 +4,7 @@
 // /api/auth/* (tài khoản khách: đăng ký, đăng nhập, đăng xuất, sản phẩm đã mua) nằm ở worker/auth.js.
 // /api/admin/* (chỉ chủ trang: xem khách, cấp / thu hồi sản phẩm, link đặt lại mật khẩu, trả lời trò chuyện) ở worker/admin.js.
 // /api/chat/* (khách trò chuyện trực tiếp trong khung "Cần tư vấn trực tiếp?") ở worker/chat.js.
+// /api/tracks* (nhạc và video phát khi bấm vào cặp loa ở ảnh showroom) ở worker/tracks.js.
 //
 // Secret (Cloudflare → Settings → Variables and Secrets, hoặc .dev.vars khi chạy local):
 //   RESEND_API_KEY, TURNSTILE_SECRET_KEY, CONTACT_TO_EMAIL, TURNSTILE_SITE_KEY
@@ -14,6 +15,7 @@ import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { handleAuth, renewedCookie } from "./auth.js";
 import { handleAdmin } from "./admin.js";
 import { handleChat } from "./chat.js";
+import { handleTracks } from "./tracks.js";
 import { ensureSchema } from "./schema.js";
 import { purgeExpiredChatFiles } from "./chatfiles.js";
 
@@ -77,6 +79,7 @@ async function route(request, env, url, ctx) {
   if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, env, url);
   if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url, ctx);
   if (url.pathname.startsWith("/api/chat/")) return handleChat(request, env, url, ctx);
+  if (url.pathname === "/api/tracks" || url.pathname.startsWith("/api/tracks/")) return handleTracks(request, env, url);
   if (url.pathname === "/api/contact") {
     if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
     return handleContact(request, env, url);

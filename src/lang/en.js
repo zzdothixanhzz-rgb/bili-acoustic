@@ -432,4 +432,15 @@ export default {
   "Bạn cần đăng nhập lại để đọc tài liệu này.": "Please sign in again to read this document.",
   "Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.": "This account does not have this document at the moment. If you have already paid, please contact Bili Acoustic.",
   "Tài liệu này chưa đọc được trên web. Bạn hãy tải bộ .zip hoặc liên hệ Bili Acoustic.": "This document cannot be read online yet. Please download the .zip or contact Bili Acoustic.",
+
+  /* ---------- cửa sổ phát nhạc / video (bấm vào loa ở ảnh showroom) ---------- */
+  "Trình phát nhạc và video": "Music and video player",
+  "Vị trí trong bài": "Position in the track",
+  "Bài trước": "Previous track",
+  "Bài tiếp theo": "Next track",
+  "Phát": "Play",
+  "Dừng": "Pause",
+  "Loa bên trái": "Left speaker",
+  "Loa bên phải": "Right speaker",
+  "Chưa phát được. Bạn thử lại sau nhé.": "This could not be played. Please try again later.",
 };

@@ -23,6 +23,7 @@
 //   GET  /api/admin/orders?status=&q= → đơn hàng (mặc định đơn chờ thanh toán), worker/orders.js
 //   POST /api/admin/order-paid       → { code, note } đã nhận tiền: cấp mọi sản phẩm trong đơn
 //   POST /api/admin/order-cancel     → { code, reason } huỷ đơn
+//   GET  /api/admin/tracks, POST /api/admin/track-* → nhạc và video ở sảnh (worker/tracks.js)
 //
 // Ai được vào: người đang đăng nhập bằng tài khoản có email nằm trong bảng site_owners.
 // Không có API nào ghi vào site_owners; chỉ chủ trang tự thêm trong D1 Console của Cloudflare.
@@ -40,8 +41,10 @@ import { listBundles, bundleKey, safeZipName, MAX_BUNDLE_BYTES } from "./files.j
 import { adminChats, adminChat, adminChatReply, adminChatClose, adminChatUpload, adminChatFile } from "./chat.js";
 import { getVapid, validEndpoint, pushToOwners } from "./push.js";
 import { adminOrders, markPaid, adminCancel } from "./orders.js";
+import { adminTracks, trackStart, trackPart, trackFinish, trackCancel, trackRename, trackMove, trackDelete } from "./tracks.js";
 
 const MAX_BODY = 6 * 1024;
+const MAX_FINISH = 64 * 1024; // track-finish kèm mã của từng phần file đã tải lên
 const RESET_HOURS = 24;
 
 const MSG = {
@@ -68,7 +71,8 @@ const MSG = {
 const ROUTES = { me: "GET", customers: "GET", customer: "GET", bundles: "GET", orders: "GET", grant: "POST", revoke: "POST", "reset-link": "POST", bundle: "POST",
   "order-paid": "POST", "order-cancel": "POST",
   chats: "GET", chat: "GET", "chat-file": "GET", "chat-reply": "POST", "chat-close": "POST", "chat-upload": "POST",
-  push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST" };
+  push: "GET", "push-subscribe": "POST", "push-unsubscribe": "POST", "push-test": "POST",
+  tracks: "GET", "track-start": "POST", "track-part": "POST", "track-finish": "POST", "track-cancel": "POST", "track-rename": "POST", "track-move": "POST", "track-delete": "POST" };
 
 export async function handleAdmin(request, env, url, ctx) {
   const route = url.pathname.slice("/api/admin/".length);
@@ -94,13 +98,15 @@ export async function handleAdmin(request, env, url, ctx) {
   if (route === "chat-file") return adminChatFile(env, url);
   if (route === "push") return pushInfo(env, owner);
   if (route === "orders") return adminOrders(env, url);
+  if (route === "tracks") return adminTracks(env);
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
   if (route === "bundle") return uploadBundle(request, env, owner, url);
   if (route === "chat-upload") return adminChatUpload(request, env, owner, url, ctx);
+  if (route === "track-part") return trackPart(request, env, url);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return json({ ok: false, error: MSG.badType }, 415);
-  const raw = await readLimited(request, MAX_BODY);
+  const raw = await readLimited(request, route === "track-finish" ? MAX_FINISH : MAX_BODY);
   if (raw === null) return json({ ok: false, error: MSG.tooLarge }, 413);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: MSG.badType }, 400); }
@@ -115,6 +121,12 @@ export async function handleAdmin(request, env, url, ctx) {
   if (route === "push-test") return pushTest(env, owner, url);
   if (route === "order-paid") return markPaid(env, owner, body, log);
   if (route === "order-cancel") return adminCancel(env, owner, body, log);
+  if (route === "track-start") return trackStart(env, body);
+  if (route === "track-finish") return trackFinish(env, owner, body, log);
+  if (route === "track-cancel") return trackCancel(env, body);
+  if (route === "track-rename") return trackRename(env, body);
+  if (route === "track-move") return trackMove(env, body);
+  if (route === "track-delete") return trackDelete(env, owner, body, log);
   return resetLink(env, owner, body, url);
 }
 

@@ -316,6 +316,22 @@
     </div>
   </div>
 </div>
+<!-- Cửa sổ nổi phát nhạc / video, mở khi bấm vào cặp loa trên ảnh showroom (src/player.js). Không thêm chú thích hay title: chủ trang muốn khách tự khám phá. -->
+<section class="mp" id="player" aria-label="Trình phát nhạc và video" hidden>
+  <div class="mp-stage" id="mpStage">
+    <svg class="mp-cone" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><g><circle cx="60" cy="60" r="46"/><circle cx="60" cy="60" r="36"/><circle cx="60" cy="60" r="26"/><circle class="cap" cx="60" cy="60" r="13"/></g></svg>
+    <video id="mpMedia" playsinline preload="auto"></video>
+    <button class="mp-x" id="mpClose" type="button" aria-label="Đóng">✕</button>
+  </div>
+  <input class="mp-seek" id="mpSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Vị trí trong bài">
+  <div class="mp-row">
+    <div class="mp-now"><p class="mp-title" id="mpTitle"></p><span class="mp-time num" id="mpTime"></span></div>
+    <button class="mp-btn" id="mpPrev" type="button" aria-label="Bài trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM19 5v14L9.6 12z"/></svg></button>
+    <button class="mp-btn mp-play" id="mpPlay" type="button" aria-label="Phát"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-stop" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <button class="mp-btn" id="mpNext" type="button" aria-label="Bài tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM5 5l9.4 7L5 19z"/></svg></button>
+  </div>
+  <i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i><i data-corner="se"></i>
+</section>
 <div class="tip" id="tip" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rdTitle">

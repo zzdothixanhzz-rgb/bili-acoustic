@@ -433,4 +433,15 @@ export default {
   "Bạn cần đăng nhập lại để đọc tài liệu này.": "请重新登录后阅读此资料。",
   "Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.": "此账户目前没有这份资料。如果您已付款，请联系 Bili Acoustic。",
   "Tài liệu này chưa đọc được trên web. Bạn hãy tải bộ .zip hoặc liên hệ Bili Acoustic.": "这份资料暂时无法在线阅读。请下载 .zip 或联系 Bili Acoustic。",
+
+  /* ---------- cửa sổ phát nhạc / video (bấm vào loa ở ảnh showroom) ---------- */
+  "Trình phát nhạc và video": "音乐和视频播放器",
+  "Vị trí trong bài": "播放位置",
+  "Bài trước": "上一首",
+  "Bài tiếp theo": "下一首",
+  "Phát": "播放",
+  "Dừng": "暂停",
+  "Loa bên trái": "左侧音箱",
+  "Loa bên phải": "右侧音箱",
+  "Chưa phát được. Bạn thử lại sau nhé.": "暂时无法播放，请稍后再试。",
 };

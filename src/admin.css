@@ -126,3 +126,12 @@
 .adm-filter select{background:var(--panel); color:var(--ivory); border:1px solid var(--rule); height:34px; padding:0 8px}
 .adm-items{margin:0; padding-left:16px; color:var(--stone)}
 .adm-acts{display:grid; gap:8px; justify-items:start; white-space:nowrap}
+
+/* ---------- nhạc và video ở sảnh ---------- */
+.adm-track-add{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px}
+.adm-track-add .st{margin:0; font-size:13px; white-space:pre-line; overflow-wrap:anywhere}
+.adm-track-add .btn:disabled{opacity:.55; cursor:default}
+.adm-order{display:flex; align-items:center; gap:4px}
+.adm-order span{min-width:22px}
+.adm-order button{width:32px; height:32px; padding:0; border:1px solid var(--rule); background:none; color:var(--champagne); font-size:11px}
+.adm-order button:disabled{opacity:.3; cursor:default}

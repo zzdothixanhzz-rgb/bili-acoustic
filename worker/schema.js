@@ -23,6 +23,8 @@
 //   orders           — đơn khách tạo khi bấm Thanh toán (worker/orders.js). Mã đơn là nội dung
 //                      chuyển khoản. Không xoá dòng: huỷ thì ghi status 'cancelled'. Khi chủ trang
 //                      xác nhận đã nhận tiền, các sản phẩm trong đơn được ghi vào purchases.
+//   tracks           — nhạc và video ở sảnh (worker/tracks.js), file nằm ở R2 khoá music/…. Chủ trang xoá
+//                      bài thì xoá cả dòng và file.
 // =========================================================================
 
 let ready = false;
@@ -160,6 +162,18 @@ export async function ensureSchema(db) {
     )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS tracks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('audio', 'video')),
+      name TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      r2_key TEXT NOT NULL UNIQUE,
+      pos INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      created_by TEXT NOT NULL
+    )`),
   ]);
   ready = true;
 }
