@@ -4,6 +4,8 @@
 // Kho R2 KHÔNG mở công khai: không có đường dẫn nào tới file ngoài Worker này.
 //   - Khách tải: GET /api/auth/download?item=<id> (worker/auth.js). Mỗi lần tải, Worker kiểm
 //     phiên đăng nhập và kiểm khách đang có sản phẩm đó (bảng purchases, chưa thu hồi).
+//   - Khách đọc trên web: GET /api/auth/read?item=<id>, cùng cách kiểm quyền; chỉ gửi file PDF
+//     nằm trong bộ .zip (worker/zip.js).
 //   - Chủ trang tải file lên / thay file: trang /quan-ly/ → POST /api/admin/bundle?item=<id>
 //     (worker/admin.js).
 // Mỗi sản phẩm có tối đa một file, khoá trong kho là bundles/<id>.zip; tên file gốc lưu kèm
@@ -15,7 +17,7 @@ const PREFIX = "bundles/";
 
 export const bundleKey = id => `${PREFIX}${id}.zip`;
 
-// Map id → { name, size, uploadedAt } cho mọi file đang có trong kho.
+// Map id → { name, size, etag, uploadedAt } cho mọi file đang có trong kho.
 export async function listBundles(env) {
   const out = new Map();
   if (!env.FILES) return out;
@@ -24,7 +26,7 @@ export async function listBundles(env) {
     const page = await env.FILES.list({ prefix: PREFIX, cursor, include: ["customMetadata"] });
     for (const o of page.objects) {
       const id = o.key.slice(PREFIX.length).replace(/\.zip$/, "");
-      out.set(id, { name: (o.customMetadata && o.customMetadata.name) || `${id}.zip`, size: o.size, uploadedAt: o.uploaded.getTime() });
+      out.set(id, { name: (o.customMetadata && o.customMetadata.name) || `${id}.zip`, size: o.size, etag: o.etag, uploadedAt: o.uploaded.getTime() });
     }
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);

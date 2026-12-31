@@ -250,7 +250,7 @@ export default {
   "Trang {i}": "第 {i} 页",
   "Trang {i} / {n} · đọc thử": "第 {i} / {n} 页 · 试读",
   "Hết phần đọc thử": "试读结束",
-  "Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn tải về.": "您已阅读全部 {total} 页中的前 {n} 页。购买后，可在账户的<b>您的产品</b>中下载完整资料。",
+  "Bạn vừa xem {n} trang đầu trong {total} trang. Sau khi mua, bộ tài liệu đầy đủ nằm trong mục <b>Sản phẩm của bạn</b> ở tài khoản để bạn đọc trên web hoặc tải về.": "您已阅读全部 {total} 页中的前 {n} 页。购买后，可在账户的<b>您的产品</b>中在线阅读或下载完整资料。",
   "Thanh toán ngay": "立即付款",
   "Liên hệ mua": "联系购买",
 
@@ -416,4 +416,21 @@ export default {
   "Chưa nhận loại tệp này. Nhận ảnh (JPG, PNG, WEBP, GIF, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, RAR, 7Z, âm thanh (WAV, MP3, M4A, FLAC) và video (MP4, MOV).": "不支持此类文件。支持图片（JPG、PNG、WEBP、GIF、HEIC）、PDF、Word、Excel、PowerPoint、CSV、TXT、ZIP、RAR、7Z、音频（WAV、MP3、M4A、FLAC）和视频（MP4、MOV）。",
   "Ảnh bị lỗi hoặc không đúng định dạng. Bạn thử chọn lại ảnh.": "图片损坏或格式不正确，请重新选择。",
   "Tệp này không còn trong kho.": "该文件已不在存储中。",
+
+  /* ---------- đọc trọn tài liệu trên web (khách đã mua) ---------- */
+  "Đọc": "阅读",
+  "Đọc tài liệu {title}": "阅读《{title}》",
+  "Chọn file để đọc": "选择要阅读的文件",
+  "Cỡ trang": "页面大小",
+  "Thu nhỏ": "缩小",
+  "Phóng to": "放大",
+  "Nội dung tài liệu": "资料内容",
+  "Trang {i} / {n}": "第 {i} / {n} 页",
+  "Đang mở tài liệu…": "正在打开资料…",
+  "Thử lại": "重试",
+  "Chưa mở được tài liệu trên trình duyệt này. Bạn thử lại, hoặc tải bộ .zip về máy để đọc.": "无法在此浏览器中打开资料。请重试，或下载 .zip 到设备上阅读。",
+  "Bạn đã đọc hết tài liệu. File kèm theo (nếu có) nằm trong bộ .zip.": "您已读完本资料。附带文件（如有）在 .zip 中。",
+  "Bạn cần đăng nhập lại để đọc tài liệu này.": "请重新登录后阅读此资料。",
+  "Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.": "此账户目前没有这份资料。如果您已付款，请联系 Bili Acoustic。",
+  "Tài liệu này chưa đọc được trên web. Bạn hãy tải bộ .zip hoặc liên hệ Bili Acoustic.": "这份资料暂时无法在线阅读。请下载 .zip 或联系 Bili Acoustic。",
 };

@@ -9,6 +9,8 @@
 //   POST /api/auth/reset     → { token, password } đặt mật khẩu mới bằng link chủ trang gửi
 //   GET  /api/auth/download?item=<id> → tải bộ tài liệu (.zip) của sản phẩm khách đang có
 //        (kho riêng R2, xem worker/files.js). Kiểm phiên và quyền ở MỖI lần tải.
+//   GET  /api/auth/read?item=<id>&file=<n> → file PDF thứ n trong bộ .zip, để đọc trọn trên web
+//        (worker/zip.js, src/reader.js). Kiểm phiên và quyền như khi tải.
 //   POST /api/auth/order, GET /api/auth/orders, POST /api/auth/order-cancel
 //        → đơn hàng và thanh toán chuyển khoản của khách (worker/orders.js)
 //
@@ -29,6 +31,7 @@
 import { isAllowedOrigin, readLimited, json, verifyTurnstile } from "./lib.js";
 import { ensureSchema } from "./schema.js";
 import { listBundles, bundleKey, attachment } from "./files.js";
+import { listPdfs, openPdf, pdfTitle } from "./zip.js";
 import { createOrder, myOrders, cancelMyOrder } from "./orders.js";
 
 const MAX_BODY = 4 * 1024;
@@ -72,6 +75,9 @@ const MSG = {
   signIn: "Bạn cần đăng nhập.",
   dlSignIn: "Bạn cần đăng nhập để tải tài liệu. Hãy mở trang Bili Acoustic, đăng nhập rồi bấm tải lại trong Tài khoản của tôi.",
   dlNotOwned: "Tài khoản này chưa có sản phẩm này, nên chưa tải được. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.",
+  rdSignIn: "Bạn cần đăng nhập lại để đọc tài liệu này.",
+  rdNotOwned: "Tài khoản này hiện không có tài liệu này. Nếu bạn đã thanh toán, hãy liên hệ Bili Acoustic.",
+  rdMissing: "Tài liệu này chưa đọc được trên web. Bạn hãy tải bộ .zip hoặc liên hệ Bili Acoustic.",
   dlMissing: "Bộ tài liệu này đang được cập nhật. Bạn vui lòng thử lại sau hoặc liên hệ Bili Acoustic.",
 };
 
@@ -80,7 +86,7 @@ const CTRL = /[\u0000-\u001f\u007f]/;
 
 export async function handleAuth(request, env, url) {
   const route = url.pathname.slice("/api/auth/".length);
-  const routes = { me: "GET", purchases: "GET", download: "GET", orders: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST", order: "POST", "order-cancel": "POST" };
+  const routes = { me: "GET", purchases: "GET", download: "GET", read: "GET", orders: "GET", signup: "POST", login: "POST", logout: "POST", reset: "POST", order: "POST", "order-cancel": "POST" };
   if (!routes[route]) return json({ ok: false, error: MSG.notFound }, 404);
   const allowed = routes[route] === "GET" ? ["GET", "HEAD"] : ["POST"];
   if (!allowed.includes(request.method)) return json({ ok: false, error: MSG.method }, 405, { Allow: allowed.join(", ") });
@@ -94,6 +100,7 @@ export async function handleAuth(request, env, url) {
   if (route === "me") return me(request, env);
   if (route === "purchases") return purchases(request, env);
   if (route === "download") return download(request, env, url);
+  if (route === "read") return withSession(request, env, s => read(request, env, url, s), MSG.rdSignIn);
   if (route === "orders") return withSession(request, env, s => myOrders(env, s));
 
   if (!isAllowedOrigin(request.headers.get("Origin"), url)) return json({ ok: false, error: MSG.badOrigin }, 403);
@@ -120,9 +127,9 @@ export async function handleAuth(request, env, url) {
 
 /* ---------- routes ---------- */
 
-async function withSession(request, env, fn) {
+async function withSession(request, env, fn, signIn = MSG.signIn) {
   const s = await sessionInfo(request, env);
-  if (!s) return json({ ok: false, error: MSG.signIn }, 401);
+  if (!s) return json({ ok: false, error: signIn }, 401);
   return fn(s);
 }
 
@@ -212,11 +219,30 @@ async function purchases(request, env) {
      WHERE user_id = ? AND revoked_at IS NULL ORDER BY granted_at DESC`
   ).bind(s.userId).all();
   const files = await listBundles(env);
-  return json({ ok: true, items: results.map(r => {
+  return json({ ok: true, items: await Promise.all(results.map(async r => {
     const f = files.get(r.item_id);
-    return { itemId: r.item_id, kind: r.item_kind, title: r.title, grantedAt: r.granted_at, file: f ? { name: f.name, size: f.size } : null };
-  }) });
+    return {
+      itemId: r.item_id, kind: r.item_kind, title: r.title, grantedAt: r.granted_at,
+      file: f ? { name: f.name, size: f.size } : null,
+      pdfs: f ? await readable(env, r.item_id, f.etag) : [],
+    };
+  })) });
 }
+
+// Các file PDF đọc được trên web trong bộ .zip của một sản phẩm; đọc hỏng thì coi như không có,
+// khách vẫn thấy kệ sách và nút tải.
+async function readable(env, id, etag) {
+  try {
+    const zip = await listPdfs(env, id, etag);
+    return zip ? zip.pdfs.map(p => ({ name: pdfTitle(p), size: p.size })) : [];
+  } catch (err) {
+    console.error("zip_error", id, err && err.name);
+    return [];
+  }
+}
+
+const ownsItem = (env, userId, id) => env.DB.prepare("SELECT 1 FROM purchases WHERE user_id = ? AND item_id = ? AND revoked_at IS NULL")
+  .bind(userId, id).first();
 
 // Khách tải bộ tài liệu. Không có link cố định hay link ký sẵn: mỗi lần tải đều kiểm cookie phiên
 // và kiểm sản phẩm còn hiệu lực, nên thu hồi là khách không tải được nữa ngay lập tức.
@@ -226,9 +252,7 @@ async function download(request, env, url) {
   if (!/^[a-z]\d{1,3}$/.test(id) || !env.FILES) return text(MSG.dlMissing, 404);
   const s = await sessionInfo(request, env);
   if (!s) return text(MSG.dlSignIn, 401);
-  const own = await env.DB.prepare("SELECT 1 FROM purchases WHERE user_id = ? AND item_id = ? AND revoked_at IS NULL")
-    .bind(s.userId, id).first();
-  if (!own) return text(MSG.dlNotOwned, 403);
+  if (!(await ownsItem(env, s.userId, id))) return text(MSG.dlNotOwned, 403);
   const obj = request.method === "HEAD" ? await env.FILES.head(bundleKey(id)) : await env.FILES.get(bundleKey(id));
   if (!obj) return text(MSG.dlMissing, 404);
   const name = (obj.customMetadata && obj.customMetadata.name) || `${id}.zip`;
@@ -240,6 +264,29 @@ async function download(request, env, url) {
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
+// Khách đọc trọn tài liệu trên web: gửi file PDF trong bộ .zip, còn nén như trong .zip (X-Pdf-Method: 8
+// là deflate, 0 là không nén), trình duyệt tự giải nén. Kiểm quyền ở mỗi lần mở, nên thu hồi có tác dụng ngay.
+async function read(request, env, url, s) {
+  const id = url.searchParams.get("item") || "", n = url.searchParams.get("file") || "0";
+  if (!/^[a-z]\d{1,3}$/.test(id) || !/^\d{1,3}$/.test(n) || !env.FILES) return json({ ok: false, error: MSG.rdMissing }, 404);
+  if (!(await ownsItem(env, s.userId, id))) return json({ ok: false, error: MSG.rdNotOwned }, 403);
+  const zip = await listPdfs(env, id);
+  const f = zip && zip.pdfs[Number(n)];
+  const body = f && request.method !== "HEAD" ? await openPdf(env, id, zip.etag, f) : null;
+  if (!f || (!body && request.method !== "HEAD")) return json({ ok: false, error: MSG.rdMissing }, 404);
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "Content-Length": String(f.packed),
+      "X-Pdf-Method": String(f.method),
+      "X-Pdf-Packed": String(f.packed),
+      "X-Pdf-Size": String(f.size),
+      "Cache-Control": "private, no-store, no-transform",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

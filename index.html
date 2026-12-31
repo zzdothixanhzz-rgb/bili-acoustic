@@ -328,6 +328,20 @@
   <div class="rd-pages" id="rdPages"></div>
 </div>
 
+<div class="reader full" id="fullReader" hidden role="dialog" aria-modal="true" aria-labelledby="frTitle">
+  <div class="rd-bar">
+    <div class="rd-t"><span class="caps">Đang đọc</span><h2 id="frTitle"></h2></div>
+    <select class="fr-pick" id="frPick" aria-label="Chọn file để đọc" hidden></select>
+    <span class="rd-count num" id="frCount"></span>
+    <div class="fr-zoom" role="group" aria-label="Cỡ trang">
+      <button class="icon-btn" id="frOut" type="button" aria-label="Thu nhỏ">−</button>
+      <button class="icon-btn" id="frIn" type="button" aria-label="Phóng to">+</button>
+    </div>
+    <button class="icon-btn" id="frClose" type="button" aria-label="Đóng tài liệu">✕</button>
+  </div>
+  <div class="rd-pages" id="frPages" tabindex="0" role="region" aria-label="Nội dung tài liệu"></div>
+</div>
+
 <div class="auth" id="auth" hidden>
   <div class="auth-scrim" data-auth-close></div>
   <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
