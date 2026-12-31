@@ -17,6 +17,8 @@ import { handleAdmin } from "./admin.js";
 import { handleChat } from "./chat.js";
 import { handleTracks } from "./tracks.js";
 import { ensureSchema } from "./schema.js";
+import { thuEnv } from "./thu.js";
+import { adminTracks } from "./tracks.js";
 import { purgeExpiredChatFiles } from "./chatfiles.js";
 
 const MAX_BODY_BYTES = 10 * 1024;
@@ -77,9 +79,11 @@ async function route(request, env, url, ctx) {
     return json({ siteKey: env.TURNSTILE_SITE_KEY || null });
   }
   if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, env, url);
+  if (url.pathname === "/api/admin/me") return json({ ok: true, owner: { name: "Thử", email: "thu@vi-du.com" }, items: [], methods: {} });
+  if (url.pathname === "/api/admin/tracks") return adminTracks(thuEnv(env, url));
   if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url, ctx);
   if (url.pathname.startsWith("/api/chat/")) return handleChat(request, env, url, ctx);
-  if (url.pathname === "/api/tracks" || url.pathname.startsWith("/api/tracks/")) return handleTracks(request, env, url);
+  if (url.pathname === "/api/tracks" || url.pathname.startsWith("/api/tracks/")) return handleTracks(request, thuEnv(env, url), url);
   if (url.pathname === "/api/contact") {
     if (request.method !== "POST") return json({ ok: false, error: MSG.method }, 405, { Allow: "POST" });
     return handleContact(request, env, url);
