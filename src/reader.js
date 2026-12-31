@@ -128,8 +128,9 @@ export function initReader(){
     const end = notice("Bạn đã đọc hết tài liệu. File kèm theo (nếu có) nằm trong bộ .zip.");
     end.append(buttons(zipLink()));
     pane.replaceChildren(...sheets.map(s => s.el), end);
-    pane.scrollTop = pane.scrollLeft = 0; current = 1;
+    current = 1;
     layout(); paintCount();
+    pane.scrollTop = 0; pane.scrollLeft = (pane.scrollWidth - pane.clientWidth) / 2;
 
     // Chỉ vẽ trang đang xem và các trang sát bên, bỏ hình các trang ở xa để điện thoại không hết bộ nhớ.
     near = new IntersectionObserver(es => es.forEach(e => { const s = sheets[e.target.dataset.pg - 1]; e.isIntersecting ? draw(s) : blank(s); }), { root: pane, rootMargin: "120% 0px" });
@@ -164,7 +165,12 @@ export function initReader(){
   }
 
   /* ---------- phóng to, thu nhỏ ---------- */
-  function paintZoom(){ zoomOut.disabled = !sheets.length || zoom === 0; zoomIn.disabled = !sheets.length || zoom === ZOOMS.length - 1; }
+  function paintZoom(){
+    const held = document.activeElement === zoomIn || document.activeElement === zoomOut;
+    zoomOut.disabled = !sheets.length || zoom === 0; zoomIn.disabled = !sheets.length || zoom === ZOOMS.length - 1;
+    // Nút đang bấm vừa bị khoá thì trả bàn phím về khung trang, để phím mũi tên và Esc vẫn dùng được.
+    if(held && (zoomIn.disabled || zoomOut.disabled) && !document.activeElement?.matches(":enabled")) pane.focus();
+  }
   function layout(){
     const cs = getComputedStyle(pane), room = pane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     pane.style.setProperty("--w", Math.floor(Math.min(PAGE_WIDTH, room) * ZOOMS[zoom]) + "px");
@@ -195,14 +201,17 @@ export function initReader(){
   zoomOut.addEventListener("click", () => setZoom(-1));
   pick.addEventListener("change", () => load(+pick.value));
   $("frClose").addEventListener("click", close);
-  box.addEventListener("keydown", e => {
+  // Nghe ở cả trang (trước mọi khung khác), để Esc luôn đóng khung đọc dù con trỏ bàn phím đang ở đâu.
+  document.addEventListener("keydown", e => {
+    if(box.hidden) return;
     if(e.key === "Escape"){ e.stopPropagation(); close(); return; }
     if(e.key !== "Tab") return;
     const els = [...box.querySelectorAll("select, button, a, [tabindex='0']")].filter(el => !el.disabled && el.offsetParent !== null);
     const first = els[0], last = els[els.length - 1];
-    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    if(!box.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+    else if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
     else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
-  });
+  }, true);
   onLang(() => { if(!box.hidden && sheets.length) paintCount(); });
 
   return { open };

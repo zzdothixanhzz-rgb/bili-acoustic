@@ -390,7 +390,7 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .toast{position:fixed; z-index:60; left:50%; bottom:calc(26px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); max-width:calc(100% - 32px); padding:12px 18px; background:var(--ivory); color:var(--ink); font-size:14px; font-weight:500}
 
 /* Khung đọc trọn tài liệu của khách đã mua (#fullReader, src/reader.js): nằm trên hộp tài khoản. */
-.reader.full{z-index:60}
+.reader.full{z-index:60; background:var(--ink)}
 .reader.full .rd-pages{outline-offset:-2px; overflow:auto; align-items:flex-start}
 .reader.full .rd-pages > *{margin-inline:auto; flex:none}
 .reader.full .rd-end{width:min(880px, 100%)}
