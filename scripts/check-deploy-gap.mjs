@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SITE = 8791, PROXY = 8792;
-const BUILT = /^\/(assets|static)\//;
+const DIR = "static"; // vite.config.js → assetsDir
+const BUILT = new RegExp(`^/${DIR}/`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const children = [];
 let gap = false, failed = 0;
@@ -67,11 +68,10 @@ try {
   if (!await until(async () => (await fetch(`http://127.0.0.1:${SITE}/`)).ok, 90000)) throw new Error("wrangler dev không chạy được");
   await new Promise(r => proxy.listen(PROXY, "127.0.0.1", r));
 
-  const dir = existsSync("dist/static") ? "static" : "assets";
-  const js = readdirSync(`dist/${dir}`).find(f => /^main-.*\.js$/.test(f));
-  const good = await fetch(`http://127.0.0.1:${SITE}/${dir}/${js}`);
+  const js = readdirSync(`dist/${DIR}`).find(f => /^main-.*\.js$/.test(f));
+  const good = await fetch(`http://127.0.0.1:${SITE}/${DIR}/${js}`);
   report(good.status === 200 && /immutable/.test(good.headers.get("cache-control")), "File có thật vẫn được lưu lâu", `${good.status}, ${good.headers.get("cache-control")}`);
-  const bad = await fetch(`http://127.0.0.1:${SITE}/${dir}/chua-co-${js}`);
+  const bad = await fetch(`http://127.0.0.1:${SITE}/${DIR}/chua-co-${js}`);
   report(bad.status === 404 && bad.headers.get("cache-control") === "no-store", "File chưa có: lỗi 404 không bị lưu", `${bad.status}, ${bad.headers.get("cache-control")}`);
 
   const newTab = await openChrome();

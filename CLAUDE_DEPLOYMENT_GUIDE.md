@@ -53,7 +53,7 @@ Trên Windows (PowerShell) dùng đúng các lệnh trên. Nếu `npm` bị ch�
 ## 4. Cấu hình Cloudflare (Workers Builds)
 
 Build command `npm run build` · Deploy command `npx wrangler deploy` · Root trống · Production branch `main`.
-`wrangler.jsonc`: `main = worker/index.js`, `assets.directory = ./dist`, `assets.binding = ASSETS`, `assets.run_worker_first = ["/api/*"]`, `keep_vars = true` (deploy không xoá secret đã nhập trên Dashboard). Request ngoài `/api/*` không đi qua Worker, nên `public/_headers` vẫn có hiệu lực như trước.
+`wrangler.jsonc`: `main = worker/index.js`, `assets.directory = ./dist`, `assets.binding = ASSETS`, `assets.run_worker_first = ["/api/*"]`, `keep_vars = true` (deploy không xoá secret đã nhập trên Dashboard). Request ngoài `/api/*` có file trong `dist/` thì không đi qua Worker, `public/_headers` có hiệu lực. File không có thì Worker trả 404 với `Cache-Control: no-store`, để trình duyệt mở trang đúng lúc đang chuyển bản không lưu lỗi đó lại (`scripts/check-deploy-gap.mjs` thử tình huống này trong CI).
 Worker dùng quota Workers Free (100.000 request/ngày); chỉ `/api/*` mới tính.
 Nhánh khác `main`: Workers Builds chạy `npx wrangler preview` (open beta), nên `wrangler.jsonc` **phải có** `"previews": {}`, thiếu khối này thì build nhánh lỗi. Preview có secret riêng (Dashboard → Previews, hoặc `npx wrangler preview secret put`), không dùng secret production.
 Build lỗi thì bước deploy không chạy, nên bản đang chạy giữ nguyên.

@@ -8,6 +8,8 @@ export default defineConfig({
   base: "/",
   build: {
     outDir: "dist",
+    // Không đổi lại thành "assets": trình duyệt của một số khách còn lưu lỗi 404 cũ (hạn 1 năm) ở /assets/.
+    assetsDir: "static",
     emptyOutDir: true,
     assetsInlineLimit: 0,
     rollupOptions: {
