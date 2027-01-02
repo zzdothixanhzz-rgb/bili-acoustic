@@ -1,6 +1,32 @@
 // Bili Acoustic — bản dịch tiếng Anh của các bài trong src/news.js, tra theo id.
 // Giữ nguyên thứ tự thẻ HTML như bài gốc (`npm run check` so hai bản).
 export const NEWS = {
+"nam-cham-sat-nitride-ces-2027": {
+  t: "Rare-earth-free iron nitride magnets are coming to loudspeakers: what test engineers should watch",
+  sum: "Niron Magnetics will show its iron nitride (Fe₁₆N₂) magnets in Scan-Speak drivers, a Samsung soundbar woofer and FaitalPRO professional drivers at CES 2027. If the material becomes widely used, production-line test limits and thermal test procedures may need to be reviewed.",
+  body: `
+<p>According to ecoustics.com (31 December 2026), Niron Magnetics, a company based in Minneapolis (USA), will demonstrate permanent magnets made from iron nitride, with no rare earths at all, at CES 2027 (6 to 9 January 2027, Las Vegas). The demonstration samples include Scan-Speak drivers, the woofer in a Samsung soundbar, and two prototype woofers, 8 inch and 10 inch, developed with FaitalPRO (Italy).</p>
+
+<h4>Why this matters</h4>
+<p>The article cites 2024 figures from the International Energy Agency: China accounts for about 94% of the production of sintered rare-earth magnets. The export restrictions on certain heavy rare earths since April 2025 showed how much loudspeaker makers depend on this source. Niron expects to start production in Minnesota in 2027 (up to 1,500 tons a year) and to build another plant in Alabama, with production targeted for 2029.</p>
+
+<h4>Published specifications</h4>
+<p>According to figures supplied by FaitalPRO (not independent measurements), both woofers are 8 Ω, with 300 W AES power handling, 91 dB sensitivity (1 W/1 m) and a 2.56 inch voice coil. The 8 inch version has an Fs of 45 Hz and a range of 50 Hz to 6.3 kHz. The 10 inch version has an Fs of 40 Hz and a range of 40 Hz to 2.5 kHz. Niron says the magnetic flux of its magnets stays stable as temperature changes. The article also notes that the maximum energy product of 36 MGOe is only a development target, not a verified specification of the samples on show.</p>
+
+<h4>What it means for testing</h4>
+<ul>
+  <li>Changing the magnet material changes the force factor (Bl) and can shift Fs, sensitivity and Qts. A set of limits written for a speaker with neodymium magnets is hard to apply unchanged to one with iron nitride. Once samples are available, measure the Thiele/Small parameters and the frequency response again on a large enough lot before setting new limits.</li>
+  <li>The promise of "flux that is stable with temperature" is worth checking yourself: measure sensitivity and Bl at room temperature, then again after a period at high power. The article points out that a hot voice coil still causes power compression, however stable the magnet is.</li>
+  <li>If a supplier switches material partway through, this is a major change that needs to go through change control, with before and after compared on the same test station.</li>
+</ul>
+<p>There are no independent measurements yet. We will keep an eye out for test reports after CES.</p>
+
+<h4>Source</h4>
+<ul>
+  <li>ecoustics.com, "Niron Magnetics Challenges China's Grip on Loudspeaker Magnets at CES 2027", 31 December 2026, <a href="https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/" target="_blank" rel="noopener">https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/</a></li>
+</ul>
+`
+},
 "quy-doi-db-spl-dbv-dbfs": {
   t: "dB SPL, dBV and dBFS conversion tables for test engineers",
   sum: "The three kinds of dB you meet most often at a test station, the reference level for each, and how to convert between them when reading microphone specifications.",
