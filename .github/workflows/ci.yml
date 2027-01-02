@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Mở trang đúng lúc đang chuyển bản mới
+        run: node scripts/check-deploy-gap.mjs
       - name: Không có secret trong bản build
         run: |
           if grep -rIiE "(api[_-]?key|secret|password|sk-ant|ghp_)[\"' :=]+[A-Za-z0-9_\-]{12,}" dist src index.html worker; then

@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bili Acoustic</title>
+<!-- Mở trang đúng lúc đang chuyển sang bản mới thì file js/css có thể chưa có: tự tải lại sau 3, 6, 9 giây, tối đa 3 lần mỗi phiên. -->
+<script>
+(function(){
+  var waiting=false;
+  addEventListener("error",function(e){
+    var el=e.target, url=el&&(el.src||el.href);
+    if(waiting||typeof url!=="string"||url.indexOf(location.origin+"/static/")!==0) return;
+    try{
+      var n=Number(sessionStorage.getItem("bili_reload"))||0;
+      if(n>=3) return;
+      sessionStorage.setItem("bili_reload",n+1);
+    }catch(err){ return; }
+    waiting=true;
+    setTimeout(function(){ location.reload(); },3000*(n+1));
+  },true);
+})();
+</script>
 <meta name="description" content="Tài liệu, khoá học và dịch vụ kỹ thuật đo kiểm âm thanh cho nhà máy điện tử: loa, micro, THD, Rub & Buzz, hộp cách âm, Gage R&R.">
 <meta name="theme-color" content="#0b0a09">
 <meta property="og:type" content="website">

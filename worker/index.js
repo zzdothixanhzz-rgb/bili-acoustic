@@ -1,6 +1,6 @@
 // =========================================================================
 // Bili Acoustic — Worker cho /api/*
-// Mọi đường dẫn khác do Cloudflare phục vụ thẳng từ dist/ (xem wrangler.jsonc).
+// Mọi đường dẫn khác do Cloudflare phục vụ thẳng từ dist/ (xem wrangler.jsonc); file không có thì qua staticFile().
 // /api/auth/* (tài khoản khách: đăng ký, đăng nhập, đăng xuất, sản phẩm đã mua) nằm ở worker/auth.js.
 // /api/admin/* (chỉ chủ trang: xem khách, cấp / thu hồi sản phẩm, link đặt lại mật khẩu, trả lời trò chuyện) ở worker/admin.js.
 // /api/chat/* (khách trò chuyện trực tiếp trong khung "Cần tư vấn trực tiếp?") ở worker/chat.js.
@@ -47,7 +47,7 @@ const MSG = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith("/api/")) return staticFile(request, env);
 
     try {
       return withRenewedCookie(request, await route(request, env, url, ctx));
@@ -70,6 +70,17 @@ export default {
 };
 
 /* ---------------------------------------------------------------------- */
+
+// Cloudflare chỉ gọi tới đây khi dist/ không có file được hỏi, ví dụ vài giây đang chuyển sang bản mới.
+// public/_headers gắn hạn lưu dài cho cả phản hồi 404, nên phải bỏ đi: trình duyệt mà lưu lỗi đó
+// thì trang mất danh sách tài liệu / tin tức và tải lại cũng không hết.
+async function staticFile(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (res.status < 400) return res;
+  const out = new Response(res.body, res);
+  out.headers.set("Cache-Control", "no-store");
+  return out;
+}
 
 async function route(request, env, url, ctx) {
   if (url.pathname === "/api/contact/config") {
