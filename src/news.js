@@ -7,6 +7,34 @@
 
 export const NEWS = [
 {
+  id:"nam-cham-sat-nitride-ces-2027",
+  d:"02.01.2027",
+  t:"Nam châm sắt nitride không dùng đất hiếm sắp vào loa: kỹ sư đo kiểm cần để ý gì",
+  sum:"Niron Magnetics sẽ đưa nam châm sắt nitride (Fe₁₆N₂) vào củ loa Scan-Speak, loa siêu trầm của soundbar Samsung và củ loa chuyên nghiệp FaitalPRO tại CES 2027. Nếu loại vật liệu này được dùng rộng rãi, bộ giới hạn đo và quy trình kiểm tra nhiệt của dây chuyền có thể phải xem lại.",
+  body:`
+<p>Theo ecoustics.com (31/12/2026), Niron Magnetics, một công ty ở Minneapolis (Mỹ), sẽ trình diễn nam châm vĩnh cửu làm từ sắt nitride, hoàn toàn không dùng đất hiếm, tại CES 2027 (6 đến 9/1/2027, Las Vegas). Các mẫu trình diễn gồm củ loa Scan-Speak, loa siêu trầm trong một soundbar của Samsung, và hai củ loa trầm mẫu 8 inch và 10 inch làm cùng FaitalPRO (Ý).</p>
+
+<h4>Vì sao chuyện này đáng chú ý</h4>
+<p>Bài viết dẫn số liệu năm 2024 của Cơ quan Năng lượng Quốc tế: Trung Quốc chiếm khoảng 94% sản lượng nam châm đất hiếm thiêu kết. Lệnh hạn chế xuất khẩu một số đất hiếm nặng từ tháng 4/2025 cho thấy các hãng loa phụ thuộc vào nguồn này nhiều thế nào. Niron dự kiến bắt đầu sản xuất ở Minnesota năm 2027 (tối đa 1.500 tấn/năm) và xây thêm một nhà máy ở Alabama, nhắm sản xuất năm 2029.</p>
+
+<h4>Thông số hãng công bố</h4>
+<p>Theo số liệu FaitalPRO đưa ra (chưa phải số đo độc lập), cả hai củ loa trầm đều 8 Ω, công suất AES 300 W, độ nhạy 91 dB (1 W/1 m), cuộn dây 2,56 inch. Bản 8 inch có Fs 45 Hz, dải 50 Hz đến 6,3 kHz. Bản 10 inch có Fs 40 Hz, dải 40 Hz đến 2,5 kHz. Niron cho rằng từ thông của nam châm ổn định khi nhiệt độ thay đổi. Bài viết cũng ghi rằng con số năng lượng cực đại 36 MGOe chỉ là mục tiêu phát triển, chưa phải thông số đã kiểm chứng của mẫu trình diễn.</p>
+
+<h4>Ý nghĩa với công việc đo kiểm</h4>
+<ul>
+  <li>Đổi vật liệu nam châm sẽ đổi lực từ (Bl) và có thể làm dịch Fs, độ nhạy, Qts. Một bộ giới hạn đặt theo loa dùng nam châm neodymium khó áp nguyên cho loa dùng sắt nitride. Khi có mẫu, nên đo lại thông số Thiele/Small và đường đáp tuyến trên một lô đủ lớn trước khi đặt giới hạn mới.</li>
+  <li>Lời hứa "từ thông ổn định theo nhiệt" là chỗ nên tự kiểm: đo độ nhạy và Bl ở nhiệt độ phòng rồi sau một thời gian chạy công suất cao. Bài viết nhắc rằng cuộn dây nóng lên vẫn gây nén công suất, dù nam châm có ổn định đến đâu.</li>
+  <li>Nếu nhà cung cấp chuyển vật liệu giữa chừng, đây là một thay đổi lớn cần làm thủ tục kiểm soát thay đổi, đối chiếu trước và sau bằng cùng một trạm đo.</li>
+</ul>
+<p>Hiện chưa có số đo độc lập nào. Mình sẽ để ý các bài đo sau CES.</p>
+
+<h4>Nguồn</h4>
+<ul>
+  <li>ecoustics.com, "Niron Magnetics Challenges China's Grip on Loudspeaker Magnets at CES 2027", 31/12/2026, <a href="https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/" target="_blank" rel="noopener">https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/</a></li>
+</ul>
+`
+},
+{
   id:"quy-doi-db-spl-dbv-dbfs",
   d:"12.12.2026",
   t:"Bảng quy đổi dB SPL, dBV và dBFS cho kỹ sư đo kiểm",

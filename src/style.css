@@ -459,6 +459,7 @@ footer .about p{color:var(--stone); font-size:14px; margin-top:16px; max-width:3
 .ar-content li{margin-bottom:8px}
 .ar-content li::marker{color:var(--gold)}
 .ar-content b{color:var(--ivory); font-weight:500}
+.ar-content a{color:var(--champagne); overflow-wrap:anywhere}
 .ar-content table{width:100%; border-collapse:collapse; margin:6px 0 22px; font-size:14.5px}
 .ar-content th,.ar-content td{padding:9px 12px; border-bottom:1px solid var(--rule); text-align:left}
 .ar-content th{font:500 11px/1.2 var(--f-sans); letter-spacing:.14em; text-transform:uppercase; color:var(--gold); border-bottom-color:var(--rule-gold)}

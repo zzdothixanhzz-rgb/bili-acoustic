@@ -1,6 +1,32 @@
 // Bili Acoustic — bản dịch tiếng Trung (giản thể) của các bài trong src/news.js, tra theo id.
 // Giữ nguyên thứ tự thẻ HTML như bài gốc (`npm run check` so hai bản).
 export const NEWS = {
+"nam-cham-sat-nitride-ces-2027": {
+  t: "不含稀土的氮化铁磁体即将用于扬声器：测试工程师需要注意什么",
+  sum: "Niron Magnetics 将在 CES 2027 上展示把氮化铁（Fe₁₆N₂）磁体用于 Scan-Speak 扬声器单元、三星回音壁的低音单元以及 FaitalPRO 专业单元。如果这种材料得到广泛应用，产线的测试限值和温度相关测试流程可能需要重新审视。",
+  body: `
+<p>据 ecoustics.com（2026 年 12 月 31 日）报道，总部位于美国明尼阿波利斯的 Niron Magnetics 公司将在 CES 2027（2027 年 1 月 6 日至 9 日，拉斯维加斯）上展示用氮化铁制成、完全不含稀土的永磁体。展示样品包括 Scan-Speak 扬声器单元、一款三星回音壁中的低音单元，以及与 FaitalPRO（意大利）合作开发的 8 英寸和 10 英寸两款低音单元样品。</p>
+
+<h4>为什么值得关注</h4>
+<p>文章引用了国际能源署 2024 年的数据：中国约占烧结稀土永磁体产量的 94%。自 2025 年 4 月起对部分重稀土实施的出口限制，显示出扬声器厂商对这一来源的依赖程度。Niron 预计 2027 年在明尼苏达州开始生产（年产能最高 1,500 吨），并将在亚拉巴马州再建一座工厂，目标是 2029 年投产。</p>
+
+<h4>厂商公布的规格</h4>
+<p>根据 FaitalPRO 提供的数据（并非独立测量结果），两款低音单元均为 8 Ω，AES 功率 300 W，灵敏度 91 dB（1 W/1 m），音圈直径 2.56 英寸。8 英寸版本的 Fs 为 45 Hz，频率范围 50 Hz 至 6.3 kHz。10 英寸版本的 Fs 为 40 Hz，频率范围 40 Hz 至 2.5 kHz。Niron 表示，其磁体的磁通在温度变化时保持稳定。文章还指出，36 MGOe 的最大磁能积只是开发目标，并不是展示样品经过验证的规格。</p>
+
+<h4>对测试工作的意义</h4>
+<ul>
+  <li>更换磁体材料会改变力因子（Bl），并可能使 Fs、灵敏度和 Qts 发生偏移。针对钕磁体扬声器设定的一套限值，很难原样用于氮化铁磁体扬声器。拿到样品后，应先在数量足够的一批产品上重新测量 Thiele/Small 参数和频响曲线，再设定新的限值。</li>
+  <li>"磁通不随温度变化"这一说法值得自行验证：先在室温下测量灵敏度和 Bl，再在大功率工作一段时间后重新测量。文章提醒，无论磁体多么稳定，音圈发热仍会造成功率压缩。</li>
+  <li>如果供应商中途更换材料，这属于重大变更，需要执行变更管理流程，并用同一个测试站对比变更前后的结果。</li>
+</ul>
+<p>目前还没有独立的测量数据。我们会留意 CES 之后发布的实测文章。</p>
+
+<h4>来源</h4>
+<ul>
+  <li>ecoustics.com, "Niron Magnetics Challenges China's Grip on Loudspeaker Magnets at CES 2027", 2026 年 12 月 31 日，<a href="https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/" target="_blank" rel="noopener">https://www.ecoustics.com/news/niron-magnetics-iron-nitride-loudspeakers-ces-2027/</a></li>
+</ul>
+`
+},
 "quy-doi-db-spl-dbv-dbfs": {
   t: "测试工程师用 dB SPL、dBV 与 dBFS 换算表",
   sum: "测试站最常见的三种 dB、各自的参考电平，以及阅读麦克风规格时如何相互换算。",
